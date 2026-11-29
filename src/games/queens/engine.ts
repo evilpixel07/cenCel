@@ -184,6 +184,7 @@ export function renderQueensBoard(
   palette: ThemePalette = readThemePalette(),
   algoQueens?: QueenPos[],
   conflictCell?: QueenPos | null,
+  cursor?: QueenPos | null,
 ): void {
   ctx.clearRect(0, 0, w, h);
   ctx.fillStyle = palette.surface;
@@ -256,5 +257,19 @@ export function renderQueensBoard(
       size - 8,
       size - 8,
     );
+  }
+
+  // Keyboard cursor highlight
+  if (cursor) {
+    ctx.strokeStyle = palette.you;
+    ctx.lineWidth = 3;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(
+      ox + cursor.col * size + 5,
+      oy + cursor.row * size + 5,
+      size - 10,
+      size - 10,
+    );
+    ctx.setLineDash([]);
   }
 }

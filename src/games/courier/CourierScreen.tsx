@@ -16,8 +16,8 @@ import {
   type CityNode,
 } from './engine';
 
-const CANVAS_W = 800;
-const CANVAS_H = 500;
+const CANVAS_W = 1080;
+const CANVAS_H = 600;
 
 export function CourierScreen({
   onReveal,
@@ -42,6 +42,7 @@ export function CourierScreen({
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const finishedRef = useRef(false);
+  const pausedRef = useRef(false);
 
   const isComplete = tour.length === instance.cities.length;
   const currentDist = isComplete ? tourLength(instance.dist, tour) : 0;
@@ -103,10 +104,14 @@ export function CourierScreen({
         renderReveal: (ctx, w, h, frame) => {
           const v = frame.visual as {
             cities: CityNode[];
+            dist?: number[][];
             playerTour: number[];
             algoTour: number[];
           };
-          renderCourierMap(ctx, w, h, v.cities, v.playerTour, v.algoTour, readThemePalette());
+          ctx.save();
+          ctx.scale(w / CANVAS_W, h / CANVAS_H);
+          renderCourierMap(ctx, CANVAS_W, CANVAS_H, v.cities, v.playerTour, v.algoTour, v.dist, readThemePalette());
+          ctx.restore();
         },
       });
 
@@ -120,8 +125,8 @@ export function CourierScreen({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    renderCourierMap(ctx, CANVAS_W, CANVAS_H, instance.cities, tour);
-  }, [instance.cities, tour]);
+    renderCourierMap(ctx, CANVAS_W, CANVAS_H, instance.cities, tour, [], instance.dist);
+  }, [instance.cities, instance.dist, tour]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>, paused: boolean) => {
     if (paused || finishedRef.current) return;
@@ -132,7 +137,7 @@ export function CourierScreen({
     const cy = ((e.clientY - rect.top) / rect.height) * CANVAS_H;
 
     for (const city of instance.cities) {
-      if (Math.hypot(cx - city.x, cy - city.y) <= 24) {
+      if (Math.hypot(cx - city.x, cy - city.y) <= 32) {
         if (city.id === 0) return;
         if (tour.includes(city.id)) {
           const idx = tour.indexOf(city.id);
@@ -164,46 +169,82 @@ export function CourierScreen({
       }}
       onQuit={onQuit}
     >
-      {({ paused, elapsedMs }) => (
-        <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--sp-4)' }}>
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_W}
-              height={CANVAS_H}
-              onClick={(e) => handleCanvasClick(e, paused)}
-              style={{
-                width: '100%',
-                maxWidth: 760,
-                aspectRatio: '800 / 500',
-                cursor: 'pointer',
-                borderRadius: 'var(--r-sm)',
-              }}
-            />
-            <div style={{ width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="t-body" style={{ color: 'var(--ink-soft)' }}>
-                {isComplete ? (
-                  <>Loop distance: <strong className="t-mono">{currentDist}</strong></>
-                ) : (
-                  'Visit all cities to close the loop back to HUB.'
-                )}
-              </span>
-              <div style={{ display: 'flex', gap: 'var(--sp-3)' }}>
-                <Button variant="secondary" onClick={() => setTour([0])} disabled={tour.length <= 1}>
-                  CLEAR ROUTE
-                </Button>
-                <Button
-                  variant="primary"
-                  disabled={!isComplete}
-                  onClick={() => void finishGame(true, tour, elapsedMs)}
-                >
-                  SUBMIT LOOP →
-                </Button>
-              </div>
+      {({ paused, elapsedMs }) => {
+        pausedRef.current = paused;
+        const manifestLabels = [
+          ...tour.map((id) => instance.cities[id].label),
+          ...(isComplete ? ['HUB'] : []),
+        ];
+        return (
+          <div style={{ display: 'grid', gridTemplateColumns: '2.4fr 1fr', gap: 'var(--sp-4)', alignItems: 'stretch' }}>
+            <div className="ui-card" style={{ padding: 'var(--sp-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <canvas
+                ref={canvasRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                onClick={(e) => handleCanvasClick(e, paused)}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxWidth: 'calc((100vh - 165px) * 1080 / 600)',
+                  maxHeight: 'calc(100vh - 165px)',
+                  aspectRatio: '1080 / 600',
+                  cursor: 'pointer',
+                  borderRadius: 'var(--r-md)',
+                  border: '1px solid var(--border)',
+                }}
+              />
             </div>
+
+            <Card>
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', gap: 'var(--sp-4)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+                  <span className="t-micro" style={{ color: 'var(--you)' }}>
+                    DELIVERY MANIFEST
+                  </span>
+                  <div
+                    style={{
+                      padding: 'var(--sp-3)',
+                      background: 'var(--surface-alt)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--r-md)',
+                    }}
+                  >
+                    <div className="t-mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+                      {manifestLabels.join(' → ')}
+                    </div>
+                  </div>
+                  <p className="t-caption" style={{ color: 'var(--ink-soft)', margin: 0 }}>
+                    {isComplete ? (
+                      <>Total loop distance: <strong className="t-mono">{currentDist} km</strong></>
+                    ) : (
+                      'Click unvisited cities on the map to build your delivery loop back to HUB.'
+                    )}
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-2)' }}>
+                    <Button variant="secondary" onClick={() => setTour((t) => t.slice(0, -1))} disabled={tour.length <= 1}>
+                      UNDO
+                    </Button>
+                    <Button variant="secondary" onClick={() => setTour([0])} disabled={tour.length <= 1}>
+                      CLEAR
+                    </Button>
+                  </div>
+                  <Button
+                    variant="primary"
+                    disabled={!isComplete}
+                    onClick={() => void finishGame(true, tour, elapsedMs)}
+                  >
+                    SUBMIT LOOP →
+                  </Button>
+                </div>
+              </div>
+            </Card>
           </div>
-        </Card>
-      )}
+        );
+      }}
     </GameShell>
   );
 }

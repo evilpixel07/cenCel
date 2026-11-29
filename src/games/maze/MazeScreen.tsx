@@ -319,7 +319,9 @@ export function MazeScreen({
             onClick={handleCanvasClick}
             style={{
               width: '100%',
-              maxWidth: 960,
+              height: 'auto',
+              maxWidth: 'min(960px, calc((100vh - 205px) * 16 / 9))',
+              maxHeight: 'calc(100vh - 205px)',
               aspectRatio: '16 / 9',
               borderRadius: 'var(--r-sm)',
               cursor: 'pointer',

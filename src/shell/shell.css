@@ -105,8 +105,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: var(--sp-6);
-  overflow: hidden;
+  padding: var(--sp-3) var(--sp-5);
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* Bottom Dock */

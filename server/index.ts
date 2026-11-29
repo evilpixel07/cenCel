@@ -14,6 +14,7 @@ const APP_VERSION = '0.1.0';
 const VALID_CATEGORIES = new Set(['student', 'college', 'faculty', 'guest']);
 const VALID_MODES = new Set(['quick', 'gauntlet']);
 const VALID_DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
+const VALID_GAME_IDS = new Set(['maze', 'goblins', 'tiles', 'courier', 'queens']);
 
 export function buildServer() {
   const app = Fastify({ logger: true });
@@ -88,7 +89,7 @@ export function buildServer() {
     const timeMs = Math.max(0, Math.round(Number(body.timeMs ?? 0)));
     const optimal = body.optimal !== undefined ? Math.round(Number(body.optimal)) : null;
 
-    if (!sessionId || !gameId || !VALID_DIFFICULTIES.has(difficulty)) {
+    if (!sessionId || !VALID_GAME_IDS.has(gameId) || !VALID_DIFFICULTIES.has(difficulty)) {
       return reply.code(400).send({ error: 'Invalid score payload' });
     }
 

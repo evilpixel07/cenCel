@@ -5,6 +5,7 @@ import { readThemePalette, type ThemePalette } from '@/games/maze/render';
 export interface CityNode {
   id: number;
   label: string;
+  district: string;
   x: number;
   y: number;
 }
@@ -22,19 +23,33 @@ const CITY_COUNTS: Record<Difficulty, number> = {
   hard: 7,
 };
 
+const DISTRICTS = [
+  'CENTRAL HUB',
+  'OLD TOWN',
+  'NORTH DOCK',
+  'TECH PARK',
+  'MARKET SQ',
+  'IRON MILL',
+  'RIVERGATE',
+];
+
 export function generateCourier(seed: number, difficulty: Difficulty): CourierInstance {
   const n = CITY_COUNTS[difficulty];
   const rng = createRng(seed);
   const cities: CityNode[] = [];
 
   for (let i = 0; i < n; i++) {
-    const angle = (i / n) * Math.PI * 2;
-    const rad = 140 + randomInt(rng, -45, 55);
-    const x = Math.round(400 + Math.cos(angle) * rad * 1.4 + randomInt(rng, -25, 25));
-    const y = Math.round(250 + Math.sin(angle) * rad * 0.9 + randomInt(rng, -25, 25));
+    const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+    const rad = 180 + randomInt(rng, -35, 35);
+    const x = Math.round(540 + Math.cos(angle) * rad * 1.65 + randomInt(rng, -24, 24));
+    let y = Math.round(315 + Math.sin(angle) * rad * 0.92 + randomInt(rng, -16, 16));
+    if (i === 0) {
+      y = Math.max(92, y);
+    }
     cities.push({
       id: i,
       label: i === 0 ? 'HUB' : String.fromCharCode(64 + i),
+      district: DISTRICTS[i % DISTRICTS.length],
       x,
       y,
     });
@@ -64,10 +79,6 @@ export function tourLength(dist: number[][], order: number[]): number {
   return total;
 }
 
-/**
- * Exact Held-Karp Bitmask DP for TSP starting and ending at city 0.
- * Complexity: O(2^n * n^2), instant for n <= 12.
- */
 export function solveCourierBitmaskDP(instance: CourierInstance): {
   optimalDistance: number;
   tour: number[];
@@ -140,9 +151,9 @@ export function buildCourierRevealTrace(
       caption: 'Testing thousands of routes in a blink…',
       visual: {
         cities: instance.cities,
+        dist: instance.dist,
         playerTour,
         algoTour: solved.tour.slice(0, 3),
-        final: false,
       },
     },
     {
@@ -150,19 +161,19 @@ export function buildCourierRevealTrace(
       caption: `Evaluated ${solved.subsetCount} city subsets via bitmask DP.`,
       visual: {
         cities: instance.cities,
+        dist: instance.dist,
         playerTour,
         algoTour: solved.tour.slice(0, Math.max(3, Math.ceil(solved.tour.length * 0.7))),
-        final: false,
       },
     },
     {
       step: 3,
-      caption: `This loop is the shortest of all: ${solved.optimalDistance} units.`,
+      caption: `This loop is the shortest of all: ${solved.optimalDistance} km.`,
       visual: {
         cities: instance.cities,
+        dist: instance.dist,
         playerTour,
         algoTour: solved.tour,
-        final: true,
       },
     },
   ];
@@ -171,10 +182,99 @@ export function buildCourierRevealTrace(
     algorithm: 'Bitmask DP',
     complexity: 'O(2ⁿ·n²)',
     frames,
-    optimal: { primary: solved.optimalDistance, label: 'distance' },
-    player: { primary: playerDist, label: 'distance', timeMs: playerTimeMs },
+    optimal: { primary: solved.optimalDistance, label: 'km' },
+    player: { primary: playerDist, label: 'km', timeMs: playerTimeMs },
     captionLine: 'The machine remembers the best route to every subset, so it never redoes work.',
   };
+}
+
+export function drawCompassRose(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  r: number,
+  palette: ThemePalette,
+): void {
+  ctx.save();
+  ctx.strokeStyle = palette.ink;
+  ctx.fillStyle = palette.surface;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // North arrow
+  ctx.fillStyle = palette.brand;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r + 4);
+  ctx.lineTo(cx - 5, cy);
+  ctx.lineTo(cx + 5, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  // South arrow
+  ctx.fillStyle = palette.borderStrong;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + r - 4);
+  ctx.lineTo(cx - 5, cy);
+  ctx.lineTo(cx + 5, cy);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = palette.ink;
+  ctx.font = '700 10px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'bottom';
+  ctx.fillText('N', cx, cy - r - 3);
+  ctx.restore();
+}
+
+function drawLegWithLabel(
+  ctx: CanvasRenderingContext2D,
+  a: CityNode,
+  b: CityNode,
+  distVal: number | undefined,
+  color: string,
+  palette: ThemePalette,
+  dashed: boolean,
+): void {
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3.5;
+  if (dashed) ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  ctx.moveTo(a.x, a.y);
+  ctx.lineTo(b.x, b.y);
+  ctx.stroke();
+
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  const ax = a.x + (b.x - a.x) * 0.62;
+  const ay = a.y + (b.y - a.y) * 0.62;
+  ctx.setLineDash([]);
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(ax, ay);
+  ctx.lineTo(ax - 10 * Math.cos(angle - 0.4), ay - 10 * Math.sin(angle - 0.4));
+  ctx.lineTo(ax - 10 * Math.cos(angle + 0.4), ay - 10 * Math.sin(angle + 0.4));
+  ctx.closePath();
+  ctx.fill();
+
+  if (distVal !== undefined && !dashed) {
+    const mx = (a.x + b.x) / 2;
+    const my = (a.y + b.y) / 2;
+    ctx.fillStyle = palette.surface;
+    ctx.fillRect(mx - 27, my - 15, 54, 30);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(mx - 27, my - 15, 54, 30);
+    ctx.fillStyle = palette.ink;
+    ctx.font = '700 16px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${distVal}k`, mx, my + 1);
+  }
+  ctx.restore();
 }
 
 export function renderCourierMap(
@@ -184,64 +284,200 @@ export function renderCourierMap(
   cities: CityNode[],
   playerTour: number[],
   algoTour: number[] = [],
+  distMatrix?: number[][],
   palette: ThemePalette = readThemePalette(),
 ): void {
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = palette.surface;
+  ctx.fillStyle = palette.surfaceAlt;
   ctx.fillRect(0, 0, w, h);
 
-  // Player tour (solid cyan)
-  if (playerTour.length > 1) {
-    ctx.save();
-    ctx.strokeStyle = palette.you;
-    ctx.lineWidth = 3;
+  // Parkland green zones (physical atlas style)
+  ctx.save();
+  ctx.fillStyle = palette.youFill;
+  ctx.globalAlpha = 0.35;
+  ctx.beginPath();
+  ctx.ellipse(150, 120, 95, 55, -0.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(650, 385, 105, 60, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Topographic elevation contour rings
+  ctx.strokeStyle = palette.borderStrong;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = 1;
+  for (const r of [35, 60, 85]) {
     ctx.beginPath();
-    for (let i = 0; i < playerTour.length; i++) {
-      const c = cities[playerTour[i]];
-      if (i === 0) ctx.moveTo(c.x, c.y);
-      else ctx.lineTo(c.x, c.y);
-    }
-    if (playerTour.length === cities.length) {
-      ctx.lineTo(cities[playerTour[0]].x, cities[playerTour[0]].y);
-    }
+    ctx.ellipse(150, 120, r * 1.1, r * 0.65, -0.2, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.restore();
+    ctx.beginPath();
+    ctx.ellipse(650, 385, r * 1.2, r * 0.7, 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Winding river with bridge crossings
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = palette.youFill;
+  ctx.lineWidth = 28;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-20, h * 0.8);
+  ctx.bezierCurveTo(w * 0.3, h * 0.6, w * 0.65, h * 0.9, w + 20, h * 0.42);
+  ctx.stroke();
+
+  // Map grid coordinates & paper fold creases
+  ctx.globalAlpha = 0.25;
+  ctx.strokeStyle = palette.borderStrong;
+  ctx.lineWidth = 1;
+  for (let gx = 160; gx < w; gx += 160) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 24);
+    ctx.lineTo(gx, h - 24);
+    ctx.stroke();
+  }
+  for (let gy = 125; gy < h; gy += 125) {
+    ctx.beginPath();
+    ctx.moveTo(24, gy);
+    ctx.lineTo(w - 24, gy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Highway corridors connecting cities with darker, clearer traversal weights
+  ctx.save();
+  ctx.strokeStyle = palette.ink;
+  ctx.lineWidth = 2.5;
+  ctx.setLineDash([6, 5]);
+  for (let i = 0; i < cities.length; i++) {
+    for (let j = i + 1; j < cities.length; j++) {
+      ctx.globalAlpha = 0.42;
+      ctx.beginPath();
+      ctx.moveTo(cities[i].x, cities[i].y);
+      ctx.lineTo(cities[j].x, cities[j].y);
+      ctx.stroke();
+
+      if (distMatrix?.[i]?.[j] !== undefined) {
+        const t = 0.36 + ((i + j) % 3) * 0.12;
+        const lx = cities[i].x + (cities[j].x - cities[i].x) * t;
+        const ly = cities[i].y + (cities[j].y - cities[i].y) * t;
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = palette.surface;
+        ctx.fillRect(lx - 24, ly - 14, 48, 28);
+        ctx.strokeStyle = palette.ink;
+        ctx.lineWidth = 1.75;
+        ctx.setLineDash([]);
+        ctx.strokeRect(lx - 24, ly - 14, 48, 28);
+        ctx.fillStyle = palette.ink;
+        ctx.font = '700 15px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${distMatrix[i][j]}k`, lx, ly + 1);
+        ctx.setLineDash([6, 5]);
+        ctx.lineWidth = 2.5;
+      }
+    }
+  }
+  ctx.restore();
+
+  // Cartographic border + grid letters
+  ctx.save();
+  ctx.strokeStyle = palette.ink;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(18, 18, w - 36, h - 36);
+  ctx.fillStyle = palette.ink;
+  ctx.font = '700 10px monospace';
+  ctx.textAlign = 'center';
+  ['A', 'B', 'C', 'D', 'E'].forEach((ch, idx) => {
+    ctx.fillText(ch, 80 + idx * 160, 13);
+  });
+  ['1', '2', '3', '4'].forEach((num, idx) => {
+    ctx.fillText(num, 10, 80 + idx * 120);
+  });
+  ctx.restore();
+
+  // Player tour legs
+  for (let i = 0; i < playerTour.length - 1; i++) {
+    const u = playerTour[i];
+    const v = playerTour[i + 1];
+    drawLegWithLabel(ctx, cities[u], cities[v], distMatrix?.[u]?.[v], palette.you, palette, false);
+  }
+  if (playerTour.length === cities.length && cities.length > 1) {
+    const u = playerTour[playerTour.length - 1];
+    const v = playerTour[0];
+    drawLegWithLabel(ctx, cities[u], cities[v], distMatrix?.[u]?.[v], palette.you, palette, false);
   }
 
   // Algorithm tour (dashed gold)
-  if (algoTour.length > 1) {
-    ctx.save();
-    ctx.strokeStyle = palette.algo;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([7, 5]);
-    ctx.beginPath();
-    for (let i = 0; i < algoTour.length; i++) {
-      const c = cities[algoTour[i]];
-      if (i === 0) ctx.moveTo(c.x, c.y);
-      else ctx.lineTo(c.x, c.y);
-    }
-    if (algoTour.length === cities.length) {
-      ctx.lineTo(cities[algoTour[0]].x, cities[algoTour[0]].y);
-    }
-    ctx.stroke();
-    ctx.restore();
+  for (let i = 0; i < algoTour.length - 1; i++) {
+    const u = algoTour[i];
+    const v = algoTour[i + 1];
+    drawLegWithLabel(ctx, cities[u], cities[v], undefined, palette.algo, palette, true);
+  }
+  if (algoTour.length === cities.length && cities.length > 1) {
+    const u = algoTour[algoTour.length - 1];
+    const v = algoTour[0];
+    drawLegWithLabel(ctx, cities[u], cities[v], undefined, palette.algo, palette, true);
   }
 
-  // City nodes
+  // City physical pushpin markers + district labels
   for (const city of cities) {
     const visited = playerTour.includes(city.id);
-    ctx.fillStyle = city.id === 0 ? palette.brand : visited ? palette.you : palette.surfaceAlt;
+    const isHub = city.id === 0;
+    const radius = isHub ? 34 : 26;
+
+    // Pin shadow
+    ctx.fillStyle = palette.borderStrong;
     ctx.beginPath();
-    ctx.arc(city.x, city.y, 18, 0, Math.PI * 2);
+    ctx.arc(city.x + 3, city.y + 4, radius, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = palette.ink;
-    ctx.lineWidth = 2;
+
+    // Pin head
+    ctx.fillStyle = isHub ? palette.brand : visited ? palette.you : palette.surface;
+    ctx.beginPath();
+    ctx.arc(city.x, city.y, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = isHub ? palette.brand : visited ? palette.you : palette.ink;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    ctx.fillStyle = city.id === 0 || visited ? palette.surface : palette.ink;
-    ctx.font = '700 13px monospace';
+    ctx.fillStyle = isHub || visited ? palette.surface : palette.ink;
+    ctx.font = isHub ? '700 19px monospace' : '700 17px monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(city.label, city.x, city.y);
+    ctx.fillText(city.label, city.x, city.y + 1);
+
+    // District nameplate (above pin for HUB so it never overlaps downward routes; below for other cities)
+    const plateY = isHub ? city.y - radius - 30 : city.y + radius + 6;
+    ctx.fillStyle = palette.surface;
+    ctx.fillRect(city.x - 62, plateY, 124, 26);
+    ctx.strokeStyle = palette.ink;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(city.x - 62, plateY, 124, 26);
+    ctx.fillStyle = palette.ink;
+    ctx.font = '700 14px monospace';
+    ctx.fillText(city.district ?? '', city.x, plateY + 13);
   }
+
+  // Compass rose (top-right) & scale bar (bottom-left)
+  drawCompassRose(ctx, w - 58, 62, 20, palette);
+
+  ctx.save();
+  ctx.strokeStyle = palette.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(36, h - 32);
+  ctx.lineTo(116, h - 32);
+  ctx.moveTo(36, h - 37);
+  ctx.lineTo(36, h - 27);
+  ctx.moveTo(76, h - 37);
+  ctx.lineTo(76, h - 27);
+  ctx.moveTo(116, h - 37);
+  ctx.lineTo(116, h - 27);
+  ctx.stroke();
+  ctx.fillStyle = palette.ink;
+  ctx.font = '600 10px monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText('0     5     10 km', 34, h - 41);
+  ctx.restore();
 }

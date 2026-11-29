@@ -39,10 +39,13 @@ export function QueensScreen({
   const [instance, setInstance] = useState(() => generateQueens(seed, difficulty));
   const [queens, setQueens] = useState<QueenPos[]>([]);
   const [placements, setPlacements] = useState(0);
+  const [cursor, setCursor] = useState<QueenPos>({ row: 0, col: 0 });
   const [finished, setFinished] = useState(false);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const finishedRef = useRef(false);
+  const pausedRef = useRef(false);
+  const elapsedRef = useRef(0);
 
   const finishGame = useCallback(
     async (solved: boolean, finalQueens: QueenPos[], totalPlacements: number, elapsedMs: number) => {
@@ -116,8 +119,58 @@ export function QueensScreen({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    renderQueensBoard(ctx, CANVAS_W, CANVAS_H, instance.n, queens, findConflicts(queens));
-  }, [instance, queens]);
+    renderQueensBoard(ctx, CANVAS_W, CANVAS_H, instance.n, queens, findConflicts(queens), readThemePalette(), undefined, null, cursor);
+  }, [instance, queens, cursor]);
+
+  const toggleSquare = useCallback(
+    (row: number, col: number, elapsedMs: number) => {
+      if (pausedRef.current || finishedRef.current) return;
+      if (row < 0 || row >= instance.n || col < 0 || col >= instance.n) return;
+
+      const existingIdx = queens.findIndex((q) => q.row === row && q.col === col);
+      let nextQueens: QueenPos[];
+      let nextPlacements = placements;
+      if (existingIdx >= 0) {
+        nextQueens = queens.filter((_, i) => i !== existingIdx);
+      } else if (queens.length < instance.n) {
+        nextQueens = [...queens, { row, col }];
+        nextPlacements = placements + 1;
+        setPlacements(nextPlacements);
+      } else {
+        return;
+      }
+
+      setQueens(nextQueens);
+      if (isQueensSolved(instance, nextQueens)) {
+        void finishGame(true, nextQueens, nextPlacements, elapsedMs);
+      }
+    },
+    [finishGame, instance, placements, queens],
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (pausedRef.current || finishedRef.current) return;
+      if (e.key === 'ArrowUp' || e.key === 'w') {
+        e.preventDefault();
+        setCursor((c) => ({ ...c, row: Math.max(0, c.row - 1) }));
+      } else if (e.key === 'ArrowDown' || e.key === 's') {
+        e.preventDefault();
+        setCursor((c) => ({ ...c, row: Math.min(instance.n - 1, c.row + 1) }));
+      } else if (e.key === 'ArrowLeft' || e.key === 'a') {
+        e.preventDefault();
+        setCursor((c) => ({ ...c, col: Math.max(0, c.col - 1) }));
+      } else if (e.key === 'ArrowRight' || e.key === 'd') {
+        e.preventDefault();
+        setCursor((c) => ({ ...c, col: Math.min(instance.n - 1, c.col + 1) }));
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleSquare(cursor.row, cursor.col, elapsedRef.current);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cursor, instance.n, toggleSquare]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>, paused: boolean, elapsedMs: number) => {
     if (paused || finishedRef.current) return;
@@ -133,25 +186,8 @@ export function QueensScreen({
 
     const col = Math.floor((cx - ox) / size);
     const row = Math.floor((cy - oy) / size);
-    if (row < 0 || row >= instance.n || col < 0 || col >= instance.n) return;
-
-    const existingIdx = queens.findIndex((q) => q.row === row && q.col === col);
-    let nextQueens: QueenPos[];
-    let nextPlacements = placements;
-    if (existingIdx >= 0) {
-      nextQueens = queens.filter((_, i) => i !== existingIdx);
-    } else if (queens.length < instance.n) {
-      nextQueens = [...queens, { row, col }];
-      nextPlacements = placements + 1;
-      setPlacements(nextPlacements);
-    } else {
-      return;
-    }
-
-    setQueens(nextQueens);
-    if (isQueensSolved(instance, nextQueens)) {
-      void finishGame(true, nextQueens, nextPlacements, elapsedMs);
-    }
+    setCursor({ row, col });
+    toggleSquare(row, col, elapsedMs);
   };
 
   return (
@@ -174,8 +210,11 @@ export function QueensScreen({
       }}
       onQuit={onQuit}
     >
-      {({ paused, elapsedMs }) => (
-        <Card>
+      {({ paused, elapsedMs }) => {
+        pausedRef.current = paused;
+        elapsedRef.current = elapsedMs;
+        return (
+          <Card>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--sp-3)' }}>
             {instance.requireAllQuadrants && (
               <span className="t-caption" style={{ color: 'var(--brand-strong)' }}>
@@ -189,7 +228,9 @@ export function QueensScreen({
               onClick={(e) => handleCanvasClick(e, paused, elapsedMs)}
               style={{
                 width: '100%',
-                maxWidth: 760,
+                height: 'auto',
+                maxWidth: 'min(760px, calc((100vh - 215px) * 800 / 520))',
+                maxHeight: 'calc(100vh - 215px)',
                 aspectRatio: '800 / 520',
                 cursor: 'pointer',
                 borderRadius: 'var(--r-sm)',
@@ -197,7 +238,8 @@ export function QueensScreen({
             />
           </div>
         </Card>
-      )}
+        );
+      }}
     </GameShell>
   );
 }

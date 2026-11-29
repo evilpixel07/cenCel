@@ -11,9 +11,13 @@ import { readThemePalette } from '@/games/maze/render';
 import {
   buildGoblinsRevealTrace,
   generateGoblins,
+  renderGoblinTreasureMap,
   renderGoblinsReveal,
   solveKnapsackDP,
 } from './engine';
+
+const MAP_W = 960;
+const MAP_H = 580;
 
 export function GoblinsScreen({
   onReveal,
@@ -37,6 +41,7 @@ export function GoblinsScreen({
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [finished, setFinished] = useState(false);
 
+  const canvasRef = useRef<HTMLCanvasElement>(null);
   const finishedRef = useRef(false);
   const pausedRef = useRef(false);
   const elapsedRef = useRef(0);
@@ -131,6 +136,30 @@ export function GoblinsScreen({
   );
 
   useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    renderGoblinTreasureMap(ctx, MAP_W, MAP_H, instance.items, selectedIds, readThemePalette());
+  }, [instance.items, selectedIds]);
+
+  const handleMapClick = (e: React.MouseEvent<HTMLCanvasElement>, paused: boolean) => {
+    if (paused || finishedRef.current) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * MAP_W;
+    const cy = ((e.clientY - rect.top) / rect.height) * MAP_H;
+
+    for (const item of instance.items) {
+      if (Math.abs(cx - item.x) <= 112 && Math.abs(cy - item.y) <= 49) {
+        toggleItem(item.id, item.weight, paused);
+        return;
+      }
+    }
+  };
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (pausedRef.current || finishedRef.current) return;
       const num = Number(e.key);
@@ -168,52 +197,147 @@ export function GoblinsScreen({
       {({ paused, elapsedMs }) => {
         pausedRef.current = paused;
         elapsedRef.current = elapsedMs;
+        const packedItems = instance.items.filter((i) => selectedIds.includes(i.id));
+        const capacityPct = Math.min(100, Math.round((totalWeight / instance.capacity) * 100));
         return (
-        <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-5)' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--sp-3)' }}>
-              {instance.items.map((item) => {
-                const picked = selectedIds.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleItem(item.id, item.weight, paused)}
-                    style={{
-                      textAlign: 'left',
-                      padding: 'var(--sp-4)',
-                      borderRadius: 'var(--r-md)',
-                      border: `2px solid ${picked ? 'var(--you)' : 'var(--border)'}`,
-                      background: picked ? 'var(--you-fill)' : 'var(--surface-alt)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: 'var(--sp-1)',
-                      color: 'var(--ink)',
-                    }}
-                  >
-                    <span className="t-body-strong">{item.name}</span>
-                    <span className="t-mono" style={{ fontSize: 14, color: 'var(--ink-soft)' }}>
-                      Weight: {item.weight} kg · Value: {item.value}
-                    </span>
-                  </button>
-                );
-              })}
+          <div style={{ display: 'grid', gridTemplateColumns: '2.15fr 1fr', gap: 'var(--sp-5)', alignItems: 'stretch' }}>
+            {/* Left: Physical Treasure Vault Map */}
+            <div className="ui-card" style={{ padding: 'var(--sp-3)', display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
+                  VAULT TREASURE MAP · {instance.items.length} CHAMBERS
+                </span>
+                <span className="t-caption" style={{ color: 'var(--ink-soft)' }}>
+                  Click a chamber on the map to loot
+                </span>
+              </div>
+
+              <canvas
+                ref={canvasRef}
+                width={MAP_W}
+                height={MAP_H}
+                onClick={(e) => handleMapClick(e, paused)}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxWidth: 'calc((100vh - 205px) * 960 / 580)',
+                  maxHeight: 'calc(100vh - 205px)',
+                  aspectRatio: '960 / 580',
+                  margin: '0 auto',
+                  cursor: 'pointer',
+                  borderRadius: 'var(--r-md)',
+                  border: '1px solid var(--border)',
+                }}
+              />
             </div>
 
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="t-body" style={{ color: 'var(--ink-soft)' }}>
-                Capacity used: <strong className="t-mono">{totalWeight} / {instance.capacity} kg</strong>
-              </span>
-              <Button
-                variant="primary"
-                onClick={() => void finishGame(true, selectedIds, totalValue, elapsedMs)}
-              >
-                SUBMIT BAG →
-              </Button>
-            </div>
+            {/* Right: Expedition Satchel */}
+            <Card>
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', gap: 'var(--sp-4)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span className="t-micro" style={{ color: 'var(--you)' }}>
+                      EXPEDITION SATCHEL
+                    </span>
+                    <span className="t-mono" style={{ fontWeight: 700, color: capacityPct >= 90 ? 'var(--warn)' : 'var(--ink)' }}>
+                      {totalWeight} / {instance.capacity} kg
+                    </span>
+                  </div>
+
+                  <div
+                    style={{
+                      height: 16,
+                      width: '100%',
+                      background: 'var(--surface-sunk)',
+                      borderRadius: 'var(--r-pill)',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <div
+                      style={{
+                        height: '100%',
+                        width: `${capacityPct}%`,
+                        background: capacityPct >= 95 ? 'var(--warn)' : 'var(--you)',
+                        transition: 'width var(--dur-2) var(--ease-out)',
+                      }}
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      minHeight: 180,
+                      maxHeight: 240,
+                      overflowY: 'auto',
+                      background: 'var(--surface-alt)',
+                      border: '1px dashed var(--border-strong)',
+                      borderRadius: 'var(--r-md)',
+                      padding: 'var(--sp-3)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 'var(--sp-2)',
+                    }}
+                  >
+                    {packedItems.length === 0 ? (
+                      <span className="t-caption" style={{ color: 'var(--ink-muted)', margin: 'auto' }}>
+                        Satchel is empty. Click chambers on the map!
+                      </span>
+                    ) : (
+                      packedItems.map((item) => (
+                        <div
+                          key={item.id}
+                          style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            background: 'var(--surface)',
+                            padding: '6px 12px',
+                            borderRadius: 'var(--r-sm)',
+                            border: '1px solid var(--border)',
+                          }}
+                        >
+                          <span className="t-caption" style={{ color: 'var(--ink)' }}>
+                            {item.name} ({item.weight} kg)
+                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
+                            <span className="t-mono" style={{ fontSize: 13, color: 'var(--algo-strong)', fontWeight: 700 }}>
+                              +{item.value}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleItem(item.id, item.weight, paused)}
+                              aria-label={`Remove ${item.name}`}
+                              style={{
+                                border: 'none',
+                                background: 'transparent',
+                                color: 'var(--danger)',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                              }}
+                            >
+                              ×
+                            </button>
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>TOTAL LOOT VALUE</span>
+                    <span className="t-mono-lg" style={{ color: 'var(--you-strong)' }}>{totalValue}</span>
+                  </div>
+                  <Button
+                    variant="primary"
+                    onClick={() => void finishGame(true, selectedIds, totalValue, elapsedMs)}
+                  >
+                    SUBMIT SATCHEL →
+                  </Button>
+                </div>
+              </div>
+            </Card>
           </div>
-        </Card>
         );
       }}
     </GameShell>

@@ -219,7 +219,9 @@ export function TilesScreen({
                 onClick={(e) => handleCanvasClick(e, paused)}
                 style={{
                   width: '100%',
-                  maxWidth: 760,
+                  height: 'auto',
+                  maxWidth: 'min(760px, calc((100vh - 205px) * 800 / 520))',
+                  maxHeight: 'calc(100vh - 205px)',
                   aspectRatio: '800 / 520',
                   cursor: 'pointer',
                   borderRadius: 'var(--r-sm)',

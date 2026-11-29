@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { COPY } from '@/content/copy';
 import type { GameMeta } from '@/games/types';
 import { useSessionStore } from '@/state/session';
-import { Button, Card, Timer } from '@/shell/ui/components';
+import { Button, Timer } from '@/shell/ui/components';
 import { Window } from '@/shell/Window';
 
 interface GameShellProps {
@@ -108,34 +108,34 @@ export function GameShell({
   const effectivePaused = paused || confirmGiveUp || finished;
 
   return (
-    <div style={{ width: '100%', maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-      <Card>
+    <div style={{ width: '100%', maxWidth: 'min(1400px, 96vw)', display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+      <div className="ui-card" style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
           <div>
-            <h1 className="t-h2">{meta.name}</h1>
-            <p className="t-caption" style={{ color: 'var(--ink-muted)', margin: 0 }}>
+            <h1 className="t-h2" style={{ fontSize: 22, lineHeight: '28px' }}>{meta.name}</h1>
+            <p className="t-caption" style={{ color: 'var(--ink-muted)', margin: 0, fontSize: 13 }}>
               {meta.tagline} · {controlsHint}
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-6)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-5)' }}>
             <div style={{ textAlign: 'right' }}>
               <div className="t-micro" style={{ color: 'var(--ink-muted)' }}>{statLabel}</div>
-              <div className="t-mono-lg">{statValue}</div>
+              <div className="t-mono-lg" style={{ fontSize: 20, lineHeight: '26px' }}>{statValue}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
               <div className="t-micro" style={{ color: 'var(--ink-muted)' }}>TIME</div>
               <Timer remainingMs={Math.max(0, timeLimitMs - elapsedMs)} totalMs={timeLimitMs} />
             </div>
-            <Button variant="secondary" onClick={() => setPaused(true)}>
+            <Button variant="secondary" style={{ height: 42, padding: '0 16px' }} onClick={() => setPaused(true)}>
               ⏸
             </Button>
-            <Button variant="danger" onClick={() => setConfirmGiveUp(true)}>
+            <Button variant="danger" style={{ height: 42, padding: '0 18px' }} onClick={() => setConfirmGiveUp(true)}>
               {COPY.hud.giveUp}
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
 
       {children({ paused: effectivePaused, elapsedMs })}
 
