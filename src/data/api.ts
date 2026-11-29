@@ -77,6 +77,79 @@ export interface SubmitScorePayload {
   moves: number;
   timeMs: number;
   optimal: number;
+  gauntletRound?: number;
+}
+
+export interface BoardStats {
+  playersToday: number;
+  gamesPlayed: number;
+}
+
+export interface GameBoardEntry {
+  rank: number;
+  id: number;
+  sessionId: string;
+  nickname: string;
+  category: Category;
+  score: number;
+  moves: number | null;
+  timeMs: number;
+  solved: number;
+  createdAt: number;
+}
+
+export interface GrandBoardEntry {
+  rank: number;
+  id: number;
+  sessionId: string;
+  nickname: string;
+  category: Category;
+  total: number;
+  difficulty: Difficulty;
+  partial: number;
+  createdAt: number;
+}
+
+export async function fetchGameBoard(
+  gameId: string,
+  difficulty: Difficulty,
+): Promise<{ scores: GameBoardEntry[]; stats: BoardStats }> {
+  try {
+    const res = await fetch(`/api/scores?gameId=${encodeURIComponent(gameId)}&difficulty=${encodeURIComponent(difficulty)}`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as { scores: GameBoardEntry[]; stats: BoardStats };
+  } catch {
+    return { scores: [], stats: { playersToday: 0, gamesPlayed: 0 } };
+  }
+}
+
+export async function fetchGrandBoard(): Promise<{ runs: GrandBoardEntry[]; stats: BoardStats }> {
+  try {
+    const res = await fetch('/api/boards/grand');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as { runs: GrandBoardEntry[]; stats: BoardStats };
+  } catch {
+    return { runs: [], stats: { playersToday: 0, gamesPlayed: 0 } };
+  }
+}
+
+export async function finishGauntlet(payload: {
+  sessionId: string;
+  difficulty: Difficulty;
+  partial: boolean;
+}): Promise<{ total: number; partial: number; rank: number | null }> {
+  try {
+    const res = await fetch('/api/gauntlet/finish', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as { total: number; partial: number; rank: number | null };
+  } catch {
+    enqueueOffline({ type: 'gauntlet', payload });
+    return { total: 0, partial: payload.partial ? 1 : 0, rank: null };
+  }
 }
 
 export async function submitScore(

@@ -5,6 +5,12 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { getDb, getDbPath } from './db.js';
+import {
+  finalizeGauntletRun,
+  queryGameBoard,
+  queryGrandBoard,
+  queryTodayStats,
+} from './boards.js';
 import { validateNickname } from '../src/content/copy.js';
 
 const PORT = Number(process.env.PORT ?? 4173);
@@ -77,6 +83,8 @@ export function buildServer() {
       moves?: number;
       timeMs?: number;
       optimal?: number;
+      gauntletRound?: number;
+      partial?: boolean;
     };
   }>('/api/scores', async (request, reply) => {
     const body = request.body ?? {};
@@ -88,6 +96,9 @@ export function buildServer() {
     const moves = body.moves !== undefined ? Math.round(Number(body.moves)) : null;
     const timeMs = Math.max(0, Math.round(Number(body.timeMs ?? 0)));
     const optimal = body.optimal !== undefined ? Math.round(Number(body.optimal)) : null;
+    const gauntletRound =
+      body.gauntletRound !== undefined ? Math.round(Number(body.gauntletRound)) : null;
+    const partial = body.partial ? 1 : 0;
 
     if (!sessionId || !VALID_GAME_IDS.has(gameId) || !VALID_DIFFICULTIES.has(difficulty)) {
       return reply.code(400).send({ error: 'Invalid score payload' });
@@ -103,9 +114,21 @@ export function buildServer() {
 
     const now = Date.now();
     db.prepare(
-      `INSERT INTO scores (session_id, game_id, difficulty, score, solved, moves, time_ms, optimal, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    ).run(sessionId, gameId, difficulty, score, solved, moves, timeMs, optimal, now);
+      `INSERT INTO scores (session_id, game_id, difficulty, score, solved, moves, time_ms, optimal, gauntlet_round, partial, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      sessionId,
+      gameId,
+      difficulty,
+      score,
+      solved,
+      moves,
+      timeMs,
+      optimal,
+      gauntletRound,
+      partial,
+      now,
+    );
 
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
@@ -126,18 +149,45 @@ export function buildServer() {
     Querystring: { gameId?: string; difficulty?: string };
   }>('/api/scores', async (request) => {
     const { gameId = 'maze', difficulty = 'easy' } = request.query ?? {};
-    const rows = db
-      .prepare(
-        `SELECT sc.id, s.nickname, s.category, sc.score, sc.moves, sc.time_ms AS timeMs, sc.solved, sc.created_at AS createdAt
-         FROM scores sc
-         JOIN sessions s ON s.id = sc.session_id
-         WHERE sc.game_id = ? AND sc.difficulty = ? AND sc.voided = 0
-         ORDER BY sc.score DESC, sc.time_ms ASC
-         LIMIT 20`,
-      )
-      .all(gameId, difficulty);
+    return {
+      scores: queryGameBoard(db, gameId, difficulty, 100),
+      stats: queryTodayStats(db),
+    };
+  });
 
-    return { scores: rows };
+  app.get('/api/boards/grand', async () => {
+    return {
+      runs: queryGrandBoard(db, 100),
+      stats: queryTodayStats(db),
+    };
+  });
+
+  app.post<{
+    Body: {
+      sessionId?: string;
+      difficulty?: string;
+      partial?: boolean;
+    };
+  }>('/api/gauntlet/finish', async (request, reply) => {
+    const body = request.body ?? {};
+    const sessionId = String(body.sessionId ?? '');
+    const difficulty = String(body.difficulty ?? '');
+    const partial = Boolean(body.partial);
+
+    if (!sessionId || !VALID_DIFFICULTIES.has(difficulty)) {
+      return reply.code(400).send({ error: 'Invalid gauntlet payload' });
+    }
+
+    const sessionExists = db
+      .prepare('SELECT id FROM sessions WHERE id = ?')
+      .get(sessionId);
+
+    if (!sessionExists) {
+      return reply.code(404).send({ error: 'Session not found' });
+    }
+
+    const result = finalizeGauntletRun(db, sessionId, difficulty, partial);
+    return reply.code(201).send(result);
   });
 
   app.get('/api/sessions/top-today', async () => {

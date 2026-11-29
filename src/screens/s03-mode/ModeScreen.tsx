@@ -18,10 +18,11 @@ export function ModeScreen({
   const difficulty = useSessionStore((s) => s.difficulty);
   const setDifficulty = useSessionStore((s) => s.setDifficulty);
   const setMode = useSessionStore((s) => s.setMode);
+  const startGauntlet = useSessionStore((s) => s.startGauntlet);
   const setSessionId = useSessionStore((s) => s.setSessionId);
 
   const handleStartGauntlet = async () => {
-    setMode('gauntlet');
+    startGauntlet();
     const res = await createSession({
       nickname: nickname || 'GUEST',
       category,

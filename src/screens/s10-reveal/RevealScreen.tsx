@@ -4,8 +4,8 @@ import { useRunStore } from '@/state/run';
 import { Button, Card, ScoreBar, StatTile, Terminal } from '@/shell/ui/components';
 import { Window } from '@/shell/Window';
 
-const REVEAL_W = 800;
-const REVEAL_H = 450;
+const REVEAL_W = 1080;
+const REVEAL_H = 600;
 
 export function RevealScreen({ onContinue }: { onContinue: () => void }) {
   const game = useRunStore((s) => s.game);
@@ -78,11 +78,11 @@ export function RevealScreen({ onContinue }: { onContinue: () => void }) {
         : 0;
 
   return (
-    <div style={{ width: '100%', maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+    <div style={{ width: '100%', maxWidth: 'min(1400px, 96vw)', display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
       <Window title={game.revealTitle} width="100%">
-        <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1fr', gap: 'var(--sp-5)', alignItems: 'start' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2.1fr 1fr', gap: 'var(--sp-5)', alignItems: 'center' }}>
           {/* Left: Split visual replay */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="t-micro" style={{ color: 'var(--you)' }}>
                 ─── YOU (SOLID CYAN)
@@ -99,10 +99,14 @@ export function RevealScreen({ onContinue }: { onContinue: () => void }) {
               aria-label="Algorithm vs Player Replay"
               style={{
                 width: '100%',
-                aspectRatio: '16 / 9',
+                height: 'auto',
+                maxWidth: 'calc((100vh - 180px) * 1080 / 600)',
+                maxHeight: 'calc(100vh - 180px)',
+                aspectRatio: '1080 / 600',
                 border: '1px solid var(--border)',
                 borderRadius: 'var(--r-md)',
                 background: 'var(--surface)',
+                margin: '0 auto',
               }}
             />
 
@@ -147,7 +151,7 @@ export function RevealScreen({ onContinue }: { onContinue: () => void }) {
           </div>
 
           {/* Right: Light Terminal + Metrics + Lesson */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span className="t-micro" style={{ color: 'var(--algo-strong)' }}>
                 {trace.algorithm} · {trace.complexity}

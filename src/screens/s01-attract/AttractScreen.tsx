@@ -6,7 +6,13 @@ import { fetchTopToday, type TopTodayEntry } from '@/data/api';
 import { Button, Card } from '@/shell/ui/components';
 import { BrainMarkIcon } from '@/shell/icons';
 
-export function AttractScreen({ onStart }: { onStart: () => void }) {
+export function AttractScreen({
+  onStart,
+  onSeeBoard,
+}: {
+  onStart: () => void;
+  onSeeBoard: () => void;
+}) {
   const [lineIdx, setLineIdx] = useState(0);
   const [topToday, setTopToday] = useState<TopTodayEntry | null>(null);
 
@@ -75,9 +81,12 @@ export function AttractScreen({ onStart }: { onStart: () => void }) {
           {COPY.app.rotatingLines[lineIdx]}
         </p>
 
-        <div style={{ marginTop: 'var(--sp-2)' }}>
+        <div style={{ marginTop: 'var(--sp-2)', display: 'flex', gap: 'var(--sp-4)' }}>
           <Button variant="primary" onClick={onStart}>
             {COPY.s01Attract.pressStart}
+          </Button>
+          <Button variant="secondary" onClick={onSeeBoard}>
+            HALL OF BRAINIACS
           </Button>
         </div>
 

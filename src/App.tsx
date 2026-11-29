@@ -10,7 +10,7 @@ import { Button, Card, Keycap } from '@/shell/ui/components';
 import { useSessionStore } from '@/state/session';
 import { useConfigStore } from '@/state/config';
 import { useRunStore } from '@/state/run';
-import { createSession } from '@/data/api';
+import { createSession, finishGauntlet } from '@/data/api';
 import { BootScreen } from '@/screens/s00-boot/BootScreen';
 import { AttractScreen } from '@/screens/s01-attract/AttractScreen';
 import { RegisterScreen } from '@/screens/s02-register/RegisterScreen';
@@ -23,6 +23,8 @@ import { CourierScreen } from '@/games/courier/CourierScreen';
 import { QueensScreen } from '@/games/queens/QueensScreen';
 import { RevealScreen } from '@/screens/s10-reveal/RevealScreen';
 import { ResultScreen } from '@/screens/s11-result/ResultScreen';
+import { HallScreen } from '@/screens/s12-hall/HallScreen';
+import { GauntletInterstitialScreen } from '@/screens/s15-interstitial/GauntletInterstitialScreen';
 import { KitchenSink } from '@/screens/kitchen-sink/KitchenSink';
 
 const DOCK_VISIBLE_ROUTES = new Set<ScreenRoute>(['s01-attract', 's03-mode']);
@@ -39,11 +41,17 @@ export function App() {
   const sessionId = useSessionStore((s) => s.sessionId);
   const nickname = useSessionStore((s) => s.nickname);
   const category = useSessionStore((s) => s.category);
+  const mode = useSessionStore((s) => s.mode);
   const difficulty = useSessionStore((s) => s.difficulty);
+  const gauntletRound = useSessionStore((s) => s.gauntletRound);
   const isPaused = useSessionStore((s) => s.isPaused);
   const setSessionId = useSessionStore((s) => s.setSessionId);
   const setMode = useSessionStore((s) => s.setMode);
+  const recordGauntletRound = useSessionStore((s) => s.recordGauntletRound);
+  const setGauntletFinish = useSessionStore((s) => s.setGauntletFinish);
   const resetPlayer = useSessionStore((s) => s.resetPlayer);
+  const activeGame = useRunStore((s) => s.game);
+  const activeResult = useRunStore((s) => s.result);
   const clearRun = useRunStore((s) => s.clearRun);
 
   const soundEnabled = useConfigStore((s) => s.soundEnabled);
@@ -82,6 +90,7 @@ export function App() {
     const isIdleEligible =
       route !== 's00-boot' &&
       route !== 's01-attract' &&
+      route !== 's12-hall' &&
       route !== 'kitchen-sink' &&
       !GAME_ROUTES.has(route) &&
       !isPaused;
@@ -173,7 +182,10 @@ export function App() {
               {route === 's00-boot' ? (
                 <BootScreen onDone={() => goTo('s01-attract')} />
               ) : route === 's01-attract' ? (
-                <AttractScreen onStart={() => goTo('s02-register')} />
+                <AttractScreen
+                  onStart={() => goTo('s02-register')}
+                  onSeeBoard={() => goTo('s12-hall')}
+                />
               ) : route === 's02-register' ? (
                 <RegisterScreen
                   onNext={() => goTo('s03-mode')}
@@ -216,11 +228,46 @@ export function App() {
                   onQuit={() => goTo('s03-mode')}
                 />
               ) : route === 's10-reveal' ? (
-                <RevealScreen onContinue={() => goTo('s11-result')} />
+                <RevealScreen
+                  onContinue={async () => {
+                    if (mode === 'gauntlet' && activeGame && activeResult) {
+                      recordGauntletRound({
+                        gameId: activeGame.id,
+                        score: activeResult.score,
+                        solved: activeResult.solved,
+                      });
+                      if (gauntletRound < 5) {
+                        goTo('s15-interstitial');
+                        return;
+                      }
+                      if (sessionId && !sessionId.startsWith('local-')) {
+                        const res = await finishGauntlet({
+                          sessionId,
+                          difficulty,
+                          partial: false,
+                        });
+                        setGauntletFinish(false, res.rank);
+                      } else {
+                        setGauntletFinish(false, null);
+                      }
+                    }
+                    goTo('s11-result');
+                  }}
+                />
               ) : route === 's11-result' ? (
                 <ResultScreen
                   onNextPlayer={returnToAttract}
                   onSeeBoard={() => goTo('s12-hall')}
+                />
+              ) : route === 's12-hall' ? (
+                <HallScreen
+                  onNextPlayer={returnToAttract}
+                  onBack={() => goTo('s01-attract')}
+                />
+              ) : route === 's15-interstitial' ? (
+                <GauntletInterstitialScreen
+                  onNextGame={(target) => goTo(target)}
+                  onQuitRecorded={() => goTo('s11-result')}
                 />
               ) : route === 'kitchen-sink' ? (
                 <KitchenSink onBack={() => goTo('s01-attract')} />

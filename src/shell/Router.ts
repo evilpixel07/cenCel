@@ -16,6 +16,7 @@ export type ScreenRoute =
   | 's12-hall'
   | 's13-admin-login'
   | 's14-control'
+  | 's15-interstitial'
   | 'kitchen-sink';
 
 const VALID_ROUTES = new Set<string>([
@@ -34,6 +35,7 @@ const VALID_ROUTES = new Set<string>([
   's12-hall',
   's13-admin-login',
   's14-control',
+  's15-interstitial',
   'kitchen-sink',
 ]);
 
@@ -84,5 +86,6 @@ export const ROUTE_BREADCRUMBS: Record<ScreenRoute, string> = {
   's12-hall': 'Hall of Brainiacs',
   's13-admin-login': 'Control Room ▸ Login',
   's14-control': 'Control Room',
+  's15-interstitial': 'The Brainiac Gauntlet',
   'kitchen-sink': 'Design Kit',
 };
