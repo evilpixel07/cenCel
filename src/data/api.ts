@@ -67,3 +67,33 @@ export async function fetchTopToday(): Promise<TopTodayEntry | null> {
     return null;
   }
 }
+
+export interface SubmitScorePayload {
+  sessionId: string;
+  gameId: string;
+  difficulty: Difficulty;
+  score: number;
+  solved: boolean;
+  moves: number;
+  timeMs: number;
+  optimal: number;
+}
+
+export async function submitScore(
+  payload: SubmitScorePayload,
+): Promise<{ rank: number | null }> {
+  try {
+    const res = await fetch('/api/scores', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    return (await res.json()) as { rank: number | null };
+  } catch {
+    enqueueOffline({ type: 'score', payload });
+    return { rank: null };
+  }
+}

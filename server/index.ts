@@ -66,6 +66,79 @@ export function buildServer() {
     return reply.code(201).send({ id, startedAt });
   });
 
+  app.post<{
+    Body: {
+      sessionId?: string;
+      gameId?: string;
+      difficulty?: string;
+      score?: number;
+      solved?: boolean;
+      moves?: number;
+      timeMs?: number;
+      optimal?: number;
+    };
+  }>('/api/scores', async (request, reply) => {
+    const body = request.body ?? {};
+    const sessionId = String(body.sessionId ?? '');
+    const gameId = String(body.gameId ?? '');
+    const difficulty = String(body.difficulty ?? '');
+    const score = Math.max(0, Math.round(Number(body.score ?? 0)));
+    const solved = body.solved ? 1 : 0;
+    const moves = body.moves !== undefined ? Math.round(Number(body.moves)) : null;
+    const timeMs = Math.max(0, Math.round(Number(body.timeMs ?? 0)));
+    const optimal = body.optimal !== undefined ? Math.round(Number(body.optimal)) : null;
+
+    if (!sessionId || !gameId || !VALID_DIFFICULTIES.has(difficulty)) {
+      return reply.code(400).send({ error: 'Invalid score payload' });
+    }
+
+    const sessionExists = db
+      .prepare('SELECT id FROM sessions WHERE id = ?')
+      .get(sessionId);
+
+    if (!sessionExists) {
+      return reply.code(404).send({ error: 'Session not found' });
+    }
+
+    const now = Date.now();
+    db.prepare(
+      `INSERT INTO scores (session_id, game_id, difficulty, score, solved, moves, time_ms, optimal, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(sessionId, gameId, difficulty, score, solved, moves, timeMs, optimal, now);
+
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const minTs = startOfDay.getTime();
+
+    const betterCount = db
+      .prepare(
+        `SELECT COUNT(*) AS cnt FROM scores
+         WHERE game_id = ? AND difficulty = ? AND voided = 0 AND created_at >= ?
+           AND (score > ? OR (score = ? AND time_ms < ?))`,
+      )
+      .get(gameId, difficulty, minTs, score, score, timeMs) as { cnt: number };
+
+    return reply.code(201).send({ rank: betterCount.cnt + 1 });
+  });
+
+  app.get<{
+    Querystring: { gameId?: string; difficulty?: string };
+  }>('/api/scores', async (request) => {
+    const { gameId = 'maze', difficulty = 'easy' } = request.query ?? {};
+    const rows = db
+      .prepare(
+        `SELECT sc.id, s.nickname, s.category, sc.score, sc.moves, sc.time_ms AS timeMs, sc.solved, sc.created_at AS createdAt
+         FROM scores sc
+         JOIN sessions s ON s.id = sc.session_id
+         WHERE sc.game_id = ? AND sc.difficulty = ? AND sc.voided = 0
+         ORDER BY sc.score DESC, sc.time_ms ASC
+         LIMIT 20`,
+      )
+      .all(gameId, difficulty);
+
+    return { scores: rows };
+  });
+
   app.get('/api/sessions/top-today', async () => {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);

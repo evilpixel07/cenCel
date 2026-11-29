@@ -9,11 +9,15 @@ import { navigate, useHashRoute, type ScreenRoute } from '@/shell/Router';
 import { Button, Card, Keycap } from '@/shell/ui/components';
 import { useSessionStore } from '@/state/session';
 import { useConfigStore } from '@/state/config';
+import { useRunStore } from '@/state/run';
 import { BootScreen } from '@/screens/s00-boot/BootScreen';
 import { AttractScreen } from '@/screens/s01-attract/AttractScreen';
 import { RegisterScreen } from '@/screens/s02-register/RegisterScreen';
 import { ModeScreen } from '@/screens/s03-mode/ModeScreen';
 import { GameDockScreen } from '@/screens/s04-dock/GameDockScreen';
+import { MazeScreen } from '@/games/maze/MazeScreen';
+import { RevealScreen } from '@/screens/s10-reveal/RevealScreen';
+import { ResultScreen } from '@/screens/s11-result/ResultScreen';
 import { KitchenSink } from '@/screens/kitchen-sink/KitchenSink';
 
 const DOCK_VISIBLE_ROUTES = new Set<ScreenRoute>(['s01-attract', 's03-mode']);
@@ -32,6 +36,7 @@ export function App() {
   const difficulty = useSessionStore((s) => s.difficulty);
   const isPaused = useSessionStore((s) => s.isPaused);
   const resetPlayer = useSessionStore((s) => s.resetPlayer);
+  const clearRun = useRunStore((s) => s.clearRun);
 
   const soundEnabled = useConfigStore((s) => s.soundEnabled);
   const idleTimeoutMs = useConfigStore((s) => s.idleTimeoutMs);
@@ -43,8 +48,9 @@ export function App() {
 
   const returnToAttract = useCallback(() => {
     resetPlayer();
+    clearRun();
     navigate('s01-attract');
-  }, [resetPlayer]);
+  }, [resetPlayer, clearRun]);
 
   // FR-052: Ctrl+Shift+R station reset to attract without touching data
   useEffect(() => {
@@ -165,6 +171,18 @@ export function App() {
                 <GameDockScreen
                   onLaunchGame={(target) => goTo(target)}
                   onBack={() => goTo('s03-mode')}
+                />
+              ) : route === 's05-maze' ? (
+                <MazeScreen
+                  onReveal={() => goTo('s10-reveal')}
+                  onQuit={() => goTo('s03-mode')}
+                />
+              ) : route === 's10-reveal' ? (
+                <RevealScreen onContinue={() => goTo('s11-result')} />
+              ) : route === 's11-result' ? (
+                <ResultScreen
+                  onNextPlayer={returnToAttract}
+                  onSeeBoard={() => goTo('s12-hall')}
                 />
               ) : route === 'kitchen-sink' ? (
                 <KitchenSink onBack={() => goTo('s01-attract')} />
