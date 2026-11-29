@@ -16,6 +16,7 @@ dist-ssr/
 logs/
 *.log
 exports/
+backups/
 arcade.config.json
 
 # Editor & OS files

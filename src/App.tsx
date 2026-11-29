@@ -5,12 +5,13 @@ import { motionSpec } from '@/design/motion';
 import { Panel } from '@/shell/Panel';
 import { Dock } from '@/shell/Dock';
 import { ToastStack, useToastStore } from '@/shell/Toast';
+import { ErrorBoundary } from '@/shell/ErrorBoundary';
 import { navigate, useHashRoute, type ScreenRoute } from '@/shell/Router';
 import { Button, Card, Keycap } from '@/shell/ui/components';
 import { useSessionStore } from '@/state/session';
 import { useConfigStore } from '@/state/config';
 import { useRunStore } from '@/state/run';
-import { createSession, finishGauntlet } from '@/data/api';
+import { createSession, finishGauntlet, flushOfflineQueue } from '@/data/api';
 import { BootScreen } from '@/screens/s00-boot/BootScreen';
 import { AttractScreen } from '@/screens/s01-attract/AttractScreen';
 import { RegisterScreen } from '@/screens/s02-register/RegisterScreen';
@@ -141,6 +142,29 @@ export function App() {
     };
   }, [route, isPaused, idleTimeoutMs, returnToAttract]);
 
+  // FR-051: Discard paused runs older than 15 minutes
+  useEffect(() => {
+    if (!isPaused) return;
+    const staleTimer = window.setTimeout(() => {
+      returnToAttract();
+      pushToast({
+        title: 'Stale game discarded',
+        body: 'Paused session exceeded 15 minutes.',
+        tone: 'warn',
+      });
+    }, 15 * 60 * 1000);
+    return () => window.clearTimeout(staleTimer);
+  }, [isPaused, returnToAttract, pushToast]);
+
+  // FR-032: Flush offline queue on startup & every 15s
+  useEffect(() => {
+    void flushOfflineQueue();
+    const id = window.setInterval(() => {
+      void flushOfflineQueue();
+    }, 15_000);
+    return () => window.clearInterval(id);
+  }, []);
+
   const showDock = DOCK_VISIBLE_ROUTES.has(route);
   const playerLabel = nickname
     ? `PLAYER: ${nickname} · ${category.toUpperCase()}`
@@ -170,7 +194,8 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="shell-root desktop-canvas">
+      <ErrorBoundary onRecover={returnToAttract}>
+        <div className="shell-root desktop-canvas">
         <Panel
           route={route}
           playerLabel={playerLabel}
@@ -332,7 +357,8 @@ export function App() {
         </main>
 
         {showDock && <Dock activeRoute={route} onSelect={handleDockSelect} />}
-      </div>
+        </div>
+      </ErrorBoundary>
     </MotionConfig>
   );
 }

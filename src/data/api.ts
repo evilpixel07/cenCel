@@ -23,15 +23,89 @@ export interface TopTodayEntry {
 
 const QUEUE_KEY = 'brainiac.offlineQueue';
 
-function enqueueOffline(payload: unknown): void {
+type QueuedEntry =
+  | { type: 'session'; payload: CreateSessionPayload; localId: string }
+  | { type: 'score'; payload: SubmitScorePayload }
+  | { type: 'gauntlet'; payload: { sessionId: string; difficulty: Difficulty; partial: boolean } };
+
+function enqueueOffline(entry: QueuedEntry): void {
   try {
     const raw = window.localStorage.getItem(QUEUE_KEY);
-    const arr: unknown[] = raw ? JSON.parse(raw) : [];
-    arr.push(payload);
+    const arr: QueuedEntry[] = raw ? JSON.parse(raw) : [];
+    arr.push(entry);
     window.localStorage.setItem(QUEUE_KEY, JSON.stringify(arr));
   } catch {
     // ignore storage errors
   }
+}
+
+export async function flushOfflineQueue(): Promise<number> {
+  let raw: string | null = null;
+  try {
+    raw = window.localStorage.getItem(QUEUE_KEY);
+  } catch {
+    return 0;
+  }
+  if (!raw) return 0;
+
+  let queue: QueuedEntry[];
+  try {
+    queue = JSON.parse(raw) as QueuedEntry[];
+  } catch {
+    return 0;
+  }
+  if (queue.length === 0) return 0;
+
+  const idMap = new Map<string, string>();
+  const remaining: QueuedEntry[] = [];
+  let flushed = 0;
+
+  for (const item of queue) {
+    try {
+      if (item.type === 'session') {
+        const res = await fetch('/api/sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(item.payload),
+        });
+        if (!res.ok) throw new Error('session retry failed');
+        const created = (await res.json()) as CreateSessionResponse;
+        idMap.set(item.localId, created.id);
+        flushed++;
+      } else if (item.type === 'score') {
+        const mappedId = idMap.get(item.payload.sessionId) ?? item.payload.sessionId;
+        const res = await fetch('/api/scores', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...item.payload, sessionId: mappedId }),
+        });
+        if (!res.ok && res.status !== 404) throw new Error('score retry failed');
+        flushed++;
+      } else if (item.type === 'gauntlet') {
+        const mappedId = idMap.get(item.payload.sessionId) ?? item.payload.sessionId;
+        const res = await fetch('/api/gauntlet/finish', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...item.payload, sessionId: mappedId }),
+        });
+        if (!res.ok && res.status !== 404) throw new Error('gauntlet retry failed');
+        flushed++;
+      }
+    } catch {
+      remaining.push(item);
+    }
+  }
+
+  try {
+    if (remaining.length === 0) {
+      window.localStorage.removeItem(QUEUE_KEY);
+    } else {
+      window.localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining));
+    }
+  } catch {
+    // ignore
+  }
+  return flushed;
 }
 
 export async function createSession(
@@ -48,12 +122,12 @@ export async function createSession(
     }
     return (await res.json()) as CreateSessionResponse;
   } catch {
-    const fallback: CreateSessionResponse = {
-      id: `local-${crypto.randomUUID()}`,
+    const localId = `local-${crypto.randomUUID()}`;
+    enqueueOffline({ type: 'session', payload, localId });
+    return {
+      id: localId,
       startedAt: Date.now(),
     };
-    enqueueOffline({ type: 'session', payload, fallback });
-    return fallback;
   }
 }
 
