@@ -186,6 +186,7 @@ export function QueensScreen({
 
     const col = Math.floor((cx - ox) / size);
     const row = Math.floor((cy - oy) / size);
+    if (row < 0 || row >= instance.n || col < 0 || col >= instance.n) return;
     setCursor({ row, col });
     toggleSquare(row, col, elapsedMs);
   };

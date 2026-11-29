@@ -125,9 +125,7 @@ function PodiumCard({
         <span className="hall-podium-score">{row.score.toLocaleString()}</span>
         <div className="hall-podium-meta">
           <span className="hall-pill">{row.category}</span>
-          <span className="hall-pill">
-            {row.secondaryLabel === 'TIME' ? row.secondaryValue : row.secondaryValue}
-          </span>
+          <span className="hall-pill">{row.secondaryValue}</span>
         </div>
       </div>
 
