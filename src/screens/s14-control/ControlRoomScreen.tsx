@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   adminClearBoard,
   adminDashboard,
@@ -12,13 +12,32 @@ import {
   type AdminDashboard,
   type AdminScoreRow,
 } from '@/data/api';
-import { GAME_REGISTRY } from '@/games/index';
-import { useConfigStore } from '@/state/config';
+import { GAMES_BY_ID, GAME_REGISTRY } from '@/games/index';
+import type { GameId } from '@/games/types';
+import { BrainMarkIcon, KeyIcon } from '@/shell/icons';
 import { useToastStore } from '@/shell/Toast';
-import { Button, Card, Chip, StatTile } from '@/shell/ui/components';
+import { Button, Card, Chip, EmptyState, ScoreBar } from '@/shell/ui/components';
 import { Window } from '@/shell/Window';
+import { useConfigStore } from '@/state/config';
+import './control.css';
 
 type AdminTab = 'dashboard' | 'scores' | 'boards' | 'settings' | 'export';
+type StatusFilter = 'all' | 'active' | 'voided';
+
+const TAB_LABELS: Array<{ id: AdminTab; label: string }> = [
+  { id: 'dashboard', label: 'OVERVIEW' },
+  { id: 'scores', label: 'SCORES' },
+  { id: 'boards', label: 'BOARDS' },
+  { id: 'settings', label: 'SETTINGS' },
+  { id: 'export', label: 'EXPORT' },
+];
+
+function GameIconBadge({ gameId }: { gameId: string }) {
+  const meta = GAMES_BY_ID[gameId as GameId];
+  if (!meta) return <BrainMarkIcon size={16} />;
+  const Icon = meta.icon;
+  return <Icon size={16} />;
+}
 
 export function ControlRoomScreen({
   onExit,
@@ -36,6 +55,8 @@ export function ControlRoomScreen({
   const [dash, setDash] = useState<AdminDashboard | null>(null);
   const [scores, setScores] = useState<AdminScoreRow[]>([]);
   const [gameFilter, setGameFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [clearModal, setClearModal] = useState<{
     scope: 'game' | 'grand' | 'all';
@@ -73,6 +94,18 @@ export function ControlRoomScreen({
   useEffect(() => {
     void refreshData();
   }, [refreshData]);
+
+  const filteredScores = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return scores.filter((s) => {
+      if (statusFilter === 'active' && s.voided) return false;
+      if (statusFilter === 'voided' && !s.voided) return false;
+      if (q && !s.nickname.toLowerCase().includes(q) && !s.gameId.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+  }, [scores, statusFilter, searchQuery]);
 
   const handleClearConfirm = async () => {
     if (!clearModal || clearInput !== 'CLEAR') return;
@@ -121,228 +154,509 @@ export function ControlRoomScreen({
   };
 
   return (
-    <div style={{ width: '100%', maxWidth: 'min(1200px, 95vw)', height: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--sp-3)' }}>
-        <div>
-          <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>CONTROL ROOM</span>
-          <h1 className="t-h1">Stall Operations</h1>
-        </div>
-        <div style={{ display: 'flex', gap: 'var(--sp-3)' }}>
-          <Button
-            variant="secondary"
-            onClick={async () => {
-              await adminLogout();
-              onExit();
-            }}
-          >
-            LOG OUT &amp; EXIT
-          </Button>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap' }}>
-        {(['dashboard', 'scores', 'boards', 'settings', 'export'] as const).map((t) => (
-          <Chip key={t} selected={tab === t} onClick={() => setTab(t)}>
-            {t.toUpperCase()}
-          </Chip>
-        ))}
-      </div>
-
-      {/* Content */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        {tab === 'dashboard' && dash && (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 'var(--sp-4)' }}>
-            <StatTile label="SESSIONS" value={dash.sessions} />
-            <StatTile label="GAMES" value={dash.games} />
-            <StatTile label="SOLVE RATE" value={`${dash.solveRate}%`} />
-            <StatTile label="TOP SCORE" value={dash.topScore} />
+    <div className="ctrl-wrap">
+      {/* Header Card */}
+      <div className="ui-card" style={{ padding: 'var(--sp-4) var(--sp-5)' }}>
+        <div className="ctrl-header">
+          <div className="ctrl-title-group">
+            <div className="ctrl-badge-icon" aria-hidden="true">
+              <KeyIcon size={22} />
+            </div>
+            <div>
+              <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>
+                CONTROL ROOM
+              </span>
+              <h1 className="t-h2" style={{ fontSize: 26, lineHeight: '32px' }}>
+                Stall Operations
+              </h1>
+            </div>
           </div>
+
+          <div className="ctrl-header-right">
+            <span className="ctrl-status-pill">
+              <span className="ctrl-status-dot" />
+              SYSTEM ONLINE
+            </span>
+            {dash && (
+              <span className="t-mono" style={{ fontSize: 13, color: 'var(--ink-muted)' }}>
+                v{dash.version} · {dash.freeMb} MB free
+              </span>
+            )}
+            <Button
+              variant="secondary"
+              style={{ height: 44, padding: '0 18px' }}
+              onClick={() => void refreshData()}
+            >
+              ↻ REFRESH
+            </Button>
+            <Button
+              variant="primary"
+              style={{ height: 44, padding: '0 20px' }}
+              onClick={async () => {
+                await adminLogout();
+                onExit();
+              }}
+            >
+              LOG OUT &amp; EXIT
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Navigation Strip */}
+      <div className="ctrl-nav">
+        <div className="ctrl-tabs">
+          {TAB_LABELS.map((t) => (
+            <Chip key={t.id} selected={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </Chip>
+          ))}
+        </div>
+        <span className="t-caption" style={{ color: 'var(--ink-muted)' }}>
+          {scores.length} loaded records
+        </span>
+      </div>
+
+      {/* Main Content */}
+      <div className="ctrl-body">
+        {tab === 'dashboard' && dash && (
+          <>
+            <div className="ctrl-kpi-grid">
+              <div className="ctrl-kpi-card" data-accent="you">
+                <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
+                  TOTAL SESSIONS
+                </span>
+                <span className="ctrl-kpi-val">{dash.sessions}</span>
+                <span className="t-caption" style={{ color: 'var(--ink-soft)' }}>
+                  Registered player runs
+                </span>
+              </div>
+
+              <div className="ctrl-kpi-card" data-accent="brand">
+                <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
+                  GAMES PLAYED
+                </span>
+                <span className="ctrl-kpi-val">{dash.games}</span>
+                <span className="t-caption" style={{ color: 'var(--ink-soft)' }}>
+                  Completed puzzle attempts
+                </span>
+              </div>
+
+              <div className="ctrl-kpi-card" data-accent="success">
+                <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
+                  SOLVE RATE
+                </span>
+                <span className="ctrl-kpi-val">{dash.solveRate}%</span>
+                <ScoreBar who="you" ratio={dash.solveRate / 100} />
+              </div>
+
+              <div className="ctrl-kpi-card" data-accent="algo">
+                <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
+                  TOP SCORE
+                </span>
+                <span className="ctrl-kpi-val" style={{ color: 'var(--algo-strong)' }}>
+                  {dash.topScore.toLocaleString()}
+                </span>
+                <span className="t-caption" style={{ color: 'var(--ink-soft)' }}>
+                  Highest single-game score
+                </span>
+              </div>
+            </div>
+
+            <div className="ctrl-dash-split">
+              <Card>
+                <div className="ctrl-panel-head">
+                  <h2 className="t-h3">Recent Score Submissions</h2>
+                  <Button variant="ghost" onClick={() => setTab('scores')}>
+                    VIEW ALL →
+                  </Button>
+                </div>
+
+                {scores.length === 0 ? (
+                  <p className="t-caption" style={{ color: 'var(--ink-muted)', margin: 0 }}>
+                    No score submissions recorded yet.
+                  </p>
+                ) : (
+                  <div className="ctrl-activity-list">
+                    {scores.slice(0, 6).map((s) => (
+                      <div key={s.id} className="ctrl-activity-row">
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
+                          <GameIconBadge gameId={s.gameId} />
+                          <div>
+                            <div className="t-body-strong" style={{ fontSize: 15, lineHeight: '20px' }}>
+                              {s.nickname}
+                            </div>
+                            <div className="t-micro" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                              {s.gameId} · {s.difficulty}
+                            </div>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
+                          <span className={`ctrl-pill ${s.voided ? 'ctrl-pill-voided' : 'ctrl-pill-active'}`}>
+                            {s.voided ? 'VOIDED' : 'ACTIVE'}
+                          </span>
+                          <span className="t-mono-lg" style={{ fontSize: 18 }}>
+                            {s.score.toLocaleString()}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </Card>
+
+              <Card>
+                <div className="ctrl-panel-head">
+                  <h2 className="t-h3">System &amp; Quick Actions</h2>
+                </div>
+
+                <div className="ctrl-sys-list">
+                  <div className="ctrl-sys-item">
+                    <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>APP VERSION</span>
+                    <span className="t-mono">v{dash.version}</span>
+                  </div>
+                  <div className="ctrl-sys-item">
+                    <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>FREE STORAGE</span>
+                    <span className="t-mono">{dash.freeMb} MB</span>
+                  </div>
+                  <div className="ctrl-sys-item">
+                    <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>DATABASE</span>
+                    <span
+                      className="t-mono"
+                      style={{
+                        fontSize: 12,
+                        color: 'var(--ink-soft)',
+                        maxWidth: 220,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                      title={dash.dbPath}
+                    >
+                      {dash.dbPath}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-2)', marginTop: 'var(--sp-4)' }}>
+                  <Button variant="secondary" style={{ height: 42, fontSize: 14 }} onClick={() => setTab('scores')}>
+                    MODERATE
+                  </Button>
+                  <Button variant="secondary" style={{ height: 42, fontSize: 14 }} onClick={() => setTab('export')}>
+                    EXPORT CSV
+                  </Button>
+                  <Button variant="secondary" style={{ height: 42, fontSize: 14 }} onClick={() => setTab('settings')}>
+                    SETTINGS
+                  </Button>
+                  <Button variant="danger" style={{ height: 42, fontSize: 14 }} onClick={() => setTab('boards')}>
+                    RESET BOARDS
+                  </Button>
+                </div>
+              </Card>
+            </div>
+          </>
         )}
 
         {tab === 'scores' && (
           <Card>
-            <div style={{ display: 'flex', gap: 'var(--sp-2)', marginBottom: 'var(--sp-4)', flexWrap: 'wrap' }}>
-              <Chip selected={gameFilter === 'all'} onClick={() => setGameFilter('all')}>ALL GAMES</Chip>
-              {GAME_REGISTRY.map((g) => (
-                <Chip key={g.id} selected={gameFilter === g.id} onClick={() => setGameFilter(g.id)}>
-                  {g.name}
+            <div className="ctrl-toolbar">
+              <div style={{ display: 'flex', gap: 'var(--sp-2)', flexWrap: 'wrap' }}>
+                <Chip selected={gameFilter === 'all'} onClick={() => setGameFilter('all')}>
+                  ALL GAMES
                 </Chip>
-              ))}
+                {GAME_REGISTRY.map((g) => (
+                  <Chip key={g.id} selected={gameFilter === g.id} onClick={() => setGameFilter(g.id)}>
+                    <GameIconBadge gameId={g.id} />
+                    <span>{g.name}</span>
+                  </Chip>
+                ))}
+              </div>
+
+              <div style={{ display: 'flex', gap: 'var(--sp-2)', alignItems: 'center', flexWrap: 'wrap' }}>
+                <input
+                  type="search"
+                  className="ctrl-search"
+                  placeholder="Search player…"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  aria-label="Search player scores"
+                />
+                {(['all', 'active', 'voided'] as const).map((st) => (
+                  <Chip key={st} selected={statusFilter === st} onClick={() => setStatusFilter(st)}>
+                    {st.toUpperCase()}
+                  </Chip>
+                ))}
+              </div>
             </div>
 
-            <div style={{ maxHeight: 'calc(100vh - 360px)', overflowY: 'auto' }}>
-              <table className="ui-table">
-                <thead>
-                  <tr>
-                    <th className="t-micro">PLAYER</th>
-                    <th className="t-micro">GAME</th>
-                    <th className="t-micro">TIER</th>
-                    <th className="t-micro">SCORE</th>
-                    <th className="t-micro">STATUS</th>
-                    <th className="t-micro">ACTIONS</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {scores.map((s) => (
-                    <tr key={s.id} style={{ opacity: s.voided ? 0.55 : 1 }}>
-                      <td className="t-body-strong">{s.nickname}</td>
-                      <td className="t-caption">{s.gameId}</td>
-                      <td className="t-micro">{s.difficulty}</td>
-                      <td className="t-mono">{s.score}</td>
-                      <td className="t-micro" style={{ color: s.voided ? 'var(--danger)' : 'var(--success)' }}>
-                        {s.voided ? 'VOIDED' : 'ACTIVE'}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
-                          <Button
-                            variant="ghost"
-                            onClick={async () => {
-                              await adminVoidScore(s.id, !s.voided);
-                              void refreshData();
-                            }}
-                          >
-                            {s.voided ? 'restore' : 'void'}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            onClick={async () => {
-                              await adminRedactSession(s.sessionId);
-                              void refreshData();
-                            }}
-                          >
-                            redact name
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="ctrl-table-card">
+              <div className="ctrl-table-scroll">
+                {filteredScores.length === 0 ? (
+                  <EmptyState
+                    title="NO MATCHING SCORES"
+                    body="Adjust the game, status, or search filter."
+                  />
+                ) : (
+                  <table className="ui-table ctrl-table">
+                    <thead>
+                      <tr>
+                        <th className="t-micro">PLAYER</th>
+                        <th className="t-micro">GAME</th>
+                        <th className="t-micro">TIER</th>
+                        <th className="t-micro">SCORE</th>
+                        <th className="t-micro">STATUS</th>
+                        <th className="t-micro">ACTIONS</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredScores.map((s) => (
+                        <tr key={s.id} style={{ opacity: s.voided ? 0.6 : 1 }}>
+                          <td className="t-body-strong">{s.nickname}</td>
+                          <td>
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--sp-2)' }} className="t-caption">
+                              <GameIconBadge gameId={s.gameId} />
+                              <span>{s.gameId}</span>
+                            </span>
+                          </td>
+                          <td>
+                            <span className="ctrl-pill">{s.difficulty}</span>
+                          </td>
+                          <td className="t-mono-lg" style={{ fontSize: 18 }}>
+                            {s.score.toLocaleString()}
+                          </td>
+                          <td>
+                            <span className={`ctrl-pill ${s.voided ? 'ctrl-pill-voided' : 'ctrl-pill-active'}`}>
+                              {s.voided ? 'VOIDED' : 'ACTIVE'}
+                            </span>
+                          </td>
+                          <td>
+                            <div style={{ display: 'flex', gap: 'var(--sp-2)' }}>
+                              <Button
+                                variant="secondary"
+                                style={{ height: 34, padding: '0 12px', fontSize: 13 }}
+                                onClick={async () => {
+                                  await adminVoidScore(s.id, !s.voided);
+                                  void refreshData();
+                                }}
+                              >
+                                {s.voided ? 'Restore' : 'Void'}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                style={{ fontSize: 13 }}
+                                onClick={async () => {
+                                  await adminRedactSession(s.sessionId);
+                                  void refreshData();
+                                }}
+                              >
+                                Redact Name
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
             </div>
           </Card>
         )}
 
         {tab === 'boards' && (
-          <Card>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-              <h2 className="t-h2">Clear Leaderboards</h2>
-              <div style={{ display: 'flex', gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
-                {GAME_REGISTRY.map((g) => (
-                  <Button
-                    key={g.id}
-                    variant="danger"
-                    onClick={() => setClearModal({ scope: 'game', gameId: g.id, label: `Clear ${g.name}` })}
-                  >
-                    Clear {g.name}
-                  </Button>
-                ))}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+            <div className="ctrl-boards-grid">
+              {GAME_REGISTRY.map((g) => {
+                const Icon = g.icon;
+                return (
+                  <div key={g.id} className="ctrl-board-tile">
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
+                      <div className="ui-game-card-icon" style={{ width: 46, height: 46 }}>
+                        <Icon size={24} />
+                      </div>
+                      <div>
+                        <div className="t-body-strong">{g.name}</div>
+                        <div className="t-micro" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                          {g.algorithm} · {g.complexity}
+                        </div>
+                      </div>
+                    </div>
+                    <Button
+                      variant="danger"
+                      style={{ height: 42, fontSize: 14 }}
+                      onClick={() => setClearModal({ scope: 'game', gameId: g.id, label: `Clear ${g.name}` })}
+                    >
+                      Clear {g.name}
+                    </Button>
+                  </div>
+                );
+              })}
+
+              <div className="ctrl-board-tile">
+                <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)' }}>
+                  <div className="ui-game-card-icon" style={{ width: 46, height: 46, background: 'var(--algo-fill)' }}>
+                    <BrainMarkIcon size={24} />
+                  </div>
+                  <div>
+                    <div className="t-body-strong">Grand Brainiac</div>
+                    <div className="t-micro" style={{ fontSize: 11, color: 'var(--ink-muted)' }}>
+                      5-Game Gauntlet Standings
+                    </div>
+                  </div>
+                </div>
                 <Button
                   variant="danger"
+                  style={{ height: 42, fontSize: 14 }}
                   onClick={() => setClearModal({ scope: 'grand', label: 'Clear Grand Brainiac Board' })}
                 >
                   Clear Grand Brainiac
                 </Button>
-                <Button
-                  variant="danger"
-                  confirm
-                  onClick={() => setClearModal({ scope: 'all', label: 'Clear ALL Scores & Sessions' })}
-                >
-                  Clear ALL Scores
-                </Button>
               </div>
             </div>
-          </Card>
+
+            <div className="ctrl-danger-banner">
+              <div>
+                <div className="t-h3" style={{ color: 'var(--danger)' }}>
+                  Full Arcade Reset
+                </div>
+                <p className="t-caption" style={{ color: 'var(--ink-soft)', margin: 0 }}>
+                  Permanently removes every session, score, and gauntlet run from the local database.
+                </p>
+              </div>
+              <Button
+                variant="danger"
+                confirm
+                onClick={() => setClearModal({ scope: 'all', label: 'Clear ALL Scores & Sessions' })}
+              >
+                Clear ALL Scores
+              </Button>
+            </div>
+          </div>
         )}
 
         {tab === 'settings' && (
-          <Card>
-            <form onSubmit={handleSaveSettings} style={{ maxWidth: 460, display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-              <div>
-                <label className="t-micro" htmlFor="cfg-idle" style={{ display: 'block', marginBottom: 'var(--sp-1)' }}>
-                  ATTRACT IDLE TIMEOUT (SECONDS)
-                </label>
-                <input
-                  id="cfg-idle"
-                  type="number"
-                  min={10}
-                  max={300}
-                  value={idleSec}
-                  onChange={(e) => setIdleSec(Number(e.target.value))}
-                  className="t-mono"
-                  style={{ width: '100%', height: 44, padding: '0 12px', borderRadius: 'var(--r-sm)', border: '1px solid var(--border-strong)' }}
-                />
-              </div>
+          <form onSubmit={handleSaveSettings} className="ctrl-settings-grid">
+            <Card>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+                <h2 className="t-h3">Kiosk Behavior</h2>
 
-              <div>
-                <label className="t-micro" htmlFor="cfg-max" style={{ display: 'block', marginBottom: 'var(--sp-1)' }}>
-                  MAX SCORES PER BOARD
-                </label>
-                <input
-                  id="cfg-max"
-                  type="number"
-                  min={10}
-                  max={500}
-                  value={maxBoard}
-                  onChange={(e) => setMaxBoard(Number(e.target.value))}
-                  className="t-mono"
-                  style={{ width: '100%', height: 44, padding: '0 12px', borderRadius: 'var(--r-sm)', border: '1px solid var(--border-strong)' }}
-                />
-              </div>
+                <div>
+                  <label className="t-micro" htmlFor="cfg-idle" style={{ display: 'block', marginBottom: 'var(--sp-1)', color: 'var(--ink-muted)' }}>
+                    ATTRACT IDLE TIMEOUT (SECONDS)
+                  </label>
+                  <input
+                    id="cfg-idle"
+                    type="number"
+                    min={10}
+                    max={300}
+                    value={idleSec}
+                    onChange={(e) => setIdleSec(Number(e.target.value))}
+                    className="ctrl-input"
+                  />
+                </div>
 
-              <div>
-                <label className="t-micro" htmlFor="cfg-pin" style={{ display: 'block', marginBottom: 'var(--sp-1)' }}>
-                  NEW ADMIN PIN (OPTIONAL, MIN 4 CHARS)
-                </label>
-                <input
-                  id="cfg-pin"
-                  type="password"
-                  value={newPin}
-                  onChange={(e) => setNewPin(e.target.value)}
-                  placeholder="Leave blank to keep current PIN"
-                  className="t-mono"
-                  style={{ width: '100%', height: 44, padding: '0 12px', borderRadius: 'var(--r-sm)', border: '1px solid var(--border-strong)' }}
-                />
+                <div>
+                  <label className="t-micro" htmlFor="cfg-max" style={{ display: 'block', marginBottom: 'var(--sp-1)', color: 'var(--ink-muted)' }}>
+                    MAX SCORES PER BOARD
+                  </label>
+                  <input
+                    id="cfg-max"
+                    type="number"
+                    min={10}
+                    max={500}
+                    value={maxBoard}
+                    onChange={(e) => setMaxBoard(Number(e.target.value))}
+                    className="ctrl-input"
+                  />
+                </div>
               </div>
+            </Card>
 
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span className="t-micro">SOUND EFFECTS</span>
-                <Chip selected={soundSetting} onClick={() => setSoundSetting((v) => !v)}>
-                  {soundSetting ? 'ON' : 'OFF'}
-                </Chip>
+            <Card>
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', gap: 'var(--sp-4)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+                  <h2 className="t-h3">Security &amp; Audio</h2>
+
+                  <div>
+                    <label className="t-micro" htmlFor="cfg-pin" style={{ display: 'block', marginBottom: 'var(--sp-1)', color: 'var(--ink-muted)' }}>
+                      NEW ADMIN PIN (OPTIONAL, MIN 4 CHARS)
+                    </label>
+                    <input
+                      id="cfg-pin"
+                      type="password"
+                      value={newPin}
+                      onChange={(e) => setNewPin(e.target.value)}
+                      placeholder="Leave blank to keep current PIN"
+                      className="ctrl-input"
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: 'var(--sp-3) var(--sp-4)',
+                      background: 'var(--surface-alt)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--r-sm)',
+                    }}
+                  >
+                    <div>
+                      <div className="t-body-strong" style={{ fontSize: 15 }}>Sound Effects</div>
+                      <div className="t-caption" style={{ color: 'var(--ink-muted)', fontSize: 13 }}>
+                        Arcade UI &amp; game feedback audio
+                      </div>
+                    </div>
+                    <Chip selected={soundSetting} onClick={() => setSoundSetting((v) => !v)}>
+                      {soundSetting ? 'ON' : 'OFF'}
+                    </Chip>
+                  </div>
+                </div>
+
+                <Button type="submit" variant="primary">
+                  SAVE SETTINGS
+                </Button>
               </div>
-
-              <Button type="submit" variant="primary">SAVE SETTINGS</Button>
-            </form>
-          </Card>
+            </Card>
+          </form>
         )}
 
         {tab === 'export' && (
           <Card>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)', alignItems: 'flex-start' }}>
-              <h2 className="t-h2">Export Scores CSV</h2>
-              <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
-                Writes a sanitised CSV snapshot of all sessions and scores to the local exports folder.
+              <div>
+                <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>
+                  DATA SNAPSHOT
+                </span>
+                <h2 className="t-h2" style={{ marginTop: 'var(--sp-1)' }}>
+                  Export Scores CSV
+                </h2>
+              </div>
+              <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0, maxWidth: 640 }}>
+                Writes a sanitised CSV snapshot of all recorded sessions and scores ({dash?.sessions ?? 0} sessions, {dash?.games ?? 0} games) to the local exports folder.
               </p>
               <Button variant="primary" onClick={() => void handleExport()}>
                 EXPORT CSV NOW
               </Button>
               {exportPath && (
-                <p className="t-mono" style={{ color: 'var(--success)', margin: 0 }}>
-                  Exported to {exportPath}
-                </p>
+                <div
+                  style={{
+                    padding: 'var(--sp-3) var(--sp-4)',
+                    borderRadius: 'var(--r-sm)',
+                    background: 'var(--success-fill)',
+                    color: 'var(--success)',
+                  }}
+                >
+                  <span className="t-mono" style={{ fontSize: 14 }}>
+                    Exported to {exportPath}
+                  </span>
+                </div>
               )}
             </div>
           </Card>
         )}
       </div>
-
-      {/* Footer */}
-      {dash && (
-        <div className="t-mono" style={{ fontSize: 13, color: 'var(--ink-muted)', textAlign: 'center' }}>
-          v{dash.version} · db {dash.dbPath} · {dash.freeMb} MB free
-        </div>
-      )}
 
       {/* Typed CLEAR confirm modal */}
       {clearModal && (

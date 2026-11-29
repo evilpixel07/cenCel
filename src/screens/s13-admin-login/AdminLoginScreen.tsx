@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { adminLogin, adminStatus } from '@/data/api';
-import { Button, Card } from '@/shell/ui/components';
+import { KeyIcon } from '@/shell/icons';
+import { Button } from '@/shell/ui/components';
+import '../s14-control/control.css';
 
 export function AdminLoginScreen({
   onAuthenticated,
@@ -61,76 +63,91 @@ export function AdminLoginScreen({
   };
 
   return (
-    <Card>
-      <form
-        onSubmit={handleSubmit}
-        style={{
-          width: 440,
-          maxWidth: '100%',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--sp-5)',
-        }}
-      >
+    <form className="ctrl-login-card" onSubmit={handleSubmit}>
+      <div className="ctrl-login-head">
+        <div className="ctrl-badge-icon" aria-hidden="true">
+          <KeyIcon size={24} />
+        </div>
         <div>
           <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>
             STAFF ACCESS ONLY
           </span>
-          <h1 className="t-h1" style={{ marginTop: 'var(--sp-1)' }}>
+          <h1 className="t-h1" style={{ fontSize: 28, lineHeight: '34px' }}>
             CONTROL ROOM
           </h1>
-          <p className="t-caption" style={{ color: 'var(--ink-muted)', marginTop: 'var(--sp-1)' }}>
-            3 wrong attempts locks this screen for 60 s.
-          </p>
         </div>
+      </div>
 
-        <div>
-          <label className="t-micro" htmlFor="admin-pin-input" style={{ color: 'var(--ink-muted)', display: 'block', marginBottom: 'var(--sp-2)' }}>
-            PIN
-          </label>
-          <input
-            id="admin-pin-input"
-            ref={inputRef}
-            type="password"
-            inputMode="numeric"
-            value={pin}
-            disabled={lockedSec > 0}
-            onChange={(e) => setPin(e.target.value)}
-            placeholder="••••"
-            style={{
-              width: '100%',
-              height: 56,
-              padding: '0 18px',
-              borderRadius: 'var(--r-md)',
-              border: '2px solid var(--border-strong)',
-              background: 'var(--surface)',
-              color: 'var(--ink)',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 24,
-              letterSpacing: '0.25em',
-            }}
-          />
+      <p className="t-caption" style={{ color: 'var(--ink-muted)', margin: 0 }}>
+        Enter the stall operator PIN to manage scores, reset boards, and export results. 3 wrong attempts locks this screen for 60s.
+      </p>
+
+      <div>
+        <label
+          className="t-micro"
+          htmlFor="admin-pin-input"
+          style={{ color: 'var(--ink-muted)', display: 'block', marginBottom: 'var(--sp-2)' }}
+        >
+          OPERATOR PIN
+        </label>
+        <input
+          id="admin-pin-input"
+          ref={inputRef}
+          type="password"
+          inputMode="numeric"
+          value={pin}
+          disabled={lockedSec > 0}
+          onChange={(e) => setPin(e.target.value)}
+          placeholder="••••"
+          style={{
+            width: '100%',
+            height: 56,
+            padding: '0 18px',
+            borderRadius: 'var(--r-md)',
+            border: `2px solid ${error || lockedSec > 0 ? 'var(--danger)' : 'var(--border-strong)'}`,
+            background: 'var(--surface-alt)',
+            color: 'var(--ink)',
+            fontFamily: 'var(--font-mono)',
+            fontSize: 24,
+            letterSpacing: '0.25em',
+          }}
+        />
+      </div>
+
+      {lockedSec > 0 ? (
+        <div
+          role="alert"
+          style={{
+            padding: 'var(--sp-3) var(--sp-4)',
+            borderRadius: 'var(--r-sm)',
+            background: 'var(--danger-fill)',
+            color: 'var(--danger)',
+          }}
+        >
+          <span className="t-body-strong">Locked. Try again in {lockedSec}s.</span>
         </div>
-
-        {lockedSec > 0 ? (
-          <p className="t-body-strong" role="alert" style={{ color: 'var(--danger)', margin: 0 }}>
-            Locked. Try again in {lockedSec}s.
-          </p>
-        ) : error ? (
-          <p className="t-caption" role="alert" style={{ color: 'var(--danger)', margin: 0 }}>
-            {error}
-          </p>
-        ) : null}
-
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Button variant="ghost" onClick={onBack}>
-            ← back
-          </Button>
-          <Button type="submit" variant="primary" disabled={lockedSec > 0 || submitting || !pin.trim()}>
-            ENTER
-          </Button>
+      ) : error ? (
+        <div
+          role="alert"
+          style={{
+            padding: 'var(--sp-3) var(--sp-4)',
+            borderRadius: 'var(--r-sm)',
+            background: 'var(--danger-fill)',
+            color: 'var(--danger)',
+          }}
+        >
+          <span className="t-caption">{error}</span>
         </div>
-      </form>
-    </Card>
+      ) : null}
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: 'var(--sp-2)' }}>
+        <Button variant="ghost" onClick={onBack}>
+          ← Back
+        </Button>
+        <Button type="submit" variant="primary" disabled={lockedSec > 0 || submitting || !pin.trim()}>
+          {submitting ? 'VERIFYING…' : 'ENTER →'}
+        </Button>
+      </div>
+    </form>
   );
 }
