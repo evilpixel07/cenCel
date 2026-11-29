@@ -1,0 +1,299 @@
+/* Phase 1 Design Kit Components — all colours via tokens.css */
+
+/* Buttons */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  height: 56px;
+  padding: 0 28px;
+  border-radius: var(--r-md);
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition:
+    background-color var(--dur-1) var(--ease-out),
+    color var(--dur-1) var(--ease-out),
+    border-color var(--dur-1) var(--ease-out),
+    transform var(--dur-1) var(--ease-out);
+}
+
+.ui-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.ui-btn-primary {
+  background: var(--ink);
+  color: var(--ink-inverse);
+}
+.ui-btn-primary:hover:not(:disabled) {
+  background: var(--brand-strong);
+  transform: translateY(-1px);
+}
+.ui-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ui-btn-secondary {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+.ui-btn-secondary:hover:not(:disabled) {
+  background: var(--surface-alt);
+}
+
+.ui-btn-ghost {
+  background: transparent;
+  color: var(--ink-soft);
+  height: auto;
+  padding: var(--sp-2) var(--sp-3);
+}
+.ui-btn-ghost:hover:not(:disabled) {
+  text-decoration: underline;
+  color: var(--ink);
+}
+
+.ui-btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.ui-btn-danger:hover:not(:disabled) {
+  background: var(--danger-fill);
+}
+.ui-btn-danger[data-confirm='true'] {
+  background: var(--danger);
+  color: var(--ink-inverse);
+}
+
+/* Chips */
+.ui-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: 8px 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink-soft);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    border-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+
+.ui-chip[data-selected='true'] {
+  background: var(--brand-fill);
+  border-color: var(--brand-strong);
+  color: var(--brand-strong);
+}
+
+/* Cards */
+.ui-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: var(--e1);
+  padding: var(--sp-6);
+  transition:
+    box-shadow var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+
+.ui-card-interactive {
+  cursor: pointer;
+}
+
+.ui-card-interactive:hover {
+  box-shadow: var(--e2);
+  transform: translateY(-2px);
+}
+
+/* StatTile */
+.ui-stat {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-4) var(--sp-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.ui-stat-label {
+  color: var(--ink-muted);
+}
+
+/* ScoreBar */
+.ui-scorebar-track {
+  width: 100%;
+  height: 12px;
+  background: var(--surface-sunk);
+  border-radius: var(--r-pill);
+  overflow: hidden;
+}
+
+.ui-scorebar-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--r-pill);
+  transform-origin: left center;
+}
+
+.ui-scorebar-fill[data-who='you'] {
+  background: var(--you);
+}
+
+.ui-scorebar-fill[data-who='algo'] {
+  background: var(--algo);
+}
+
+/* Timer */
+.ui-timer {
+  font-family: var(--font-mono);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.ui-timer[data-state='warn'] {
+  color: var(--warn);
+}
+.ui-timer[data-state='danger'] {
+  color: var(--danger);
+}
+
+/* Keycap */
+.ui-keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  min-width: 26px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 0 var(--border-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+/* Light Terminal */
+.ui-terminal {
+  background: var(--terminal-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  padding: var(--sp-4) var(--sp-5);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 24px;
+  color: var(--ink);
+}
+
+.ui-terminal-prompt {
+  color: var(--brand);
+  font-weight: 700;
+}
+
+.ui-terminal-algo {
+  color: var(--algo-strong);
+  font-weight: 700;
+}
+
+.ui-terminal-caret {
+  display: inline-block;
+  width: 8px;
+  height: 16px;
+  background: var(--ink);
+  vertical-align: text-bottom;
+  margin-left: 2px;
+}
+
+/* Table */
+.ui-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+}
+
+.ui-table th {
+  text-align: left;
+  padding: var(--sp-3) var(--sp-4);
+  color: var(--ink-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-table td {
+  height: 56px;
+  padding: 0 var(--sp-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.ui-table tbody tr:nth-child(even) {
+  background: var(--surface-alt);
+}
+
+.ui-table tbody tr:hover {
+  background: var(--you-fill);
+}
+
+.ui-table th[data-sorted='true'] {
+  border-top: 2px solid var(--brand);
+  color: var(--ink);
+}
+
+/* GameCard */
+.ui-game-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+
+.ui-game-card-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-pill);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink);
+}
+
+.ui-game-card-tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--algo-strong);
+  background: var(--algo-fill);
+  padding: 2px 10px;
+  border-radius: var(--r-pill);
+  align-self: flex-start;
+}
+
+/* EmptyState */
+.ui-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--sp-3);
+  padding: var(--sp-8) var(--sp-6);
+}

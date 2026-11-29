@@ -1,0 +1,92 @@
+:root {
+  /* Surfaces (light only — paper desktop) */
+  --canvas: #EEF1F7;
+  --canvas-grid: #E2E7F1;
+  --surface: #FFFFFF;
+  --surface-alt: #F7F9FC;
+  --surface-sunk: #E7ECF4;
+  --terminal-bg: #FBFCFE;
+  --border: #D6DCE8;
+  --border-strong: #B9C2D3;
+  --overlay: rgba(238, 241, 247, 0.72);
+
+  /* Ink */
+  --ink: #101826;
+  --ink-soft: #3B4658;
+  --ink-muted: #5A6579;
+  --ink-faint: #8892A5;
+  --ink-inverse: #FFFFFF;
+
+  /* Meaning colours */
+  --you: #007C97;
+  --you-strong: #005F73;
+  --you-fill: #D8F0F6;
+
+  --algo: #A26B00;
+  --algo-strong: #7F5200;
+  --algo-fill: #FBEDD0;
+
+  --brand: #C2187F;
+  --brand-strong: #9C0F66;
+  --brand-fill: #FBE2F1;
+
+  --success: #067A55;
+  --success-fill: #D9F3E8;
+
+  --warn: #9A5B00;
+  --warn-fill: #FBEBCF;
+
+  --danger: #B42318;
+  --danger-fill: #FBE3E1;
+
+  /* Typography */
+  --font-display: 'Silkscreen', ui-monospace, monospace;
+  --font-sans: 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
+
+  /* Spacing (8px base, 4px half-step) */
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 8px;
+  --sp-4: 12px;
+  --sp-5: 16px;
+  --sp-6: 24px;
+  --sp-7: 32px;
+  --sp-8: 48px;
+  --sp-9: 64px;
+  --sp-10: 96px;
+
+  /* Radius */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-pill: 999px;
+
+  /* Elevation (shadow, not glow) */
+  --e1: 0 1px 2px rgba(16, 24, 38, 0.06), 0 0 0 1px var(--border);
+  --e2: 0 8px 24px rgba(16, 24, 38, 0.10), 0 0 0 1px var(--border);
+  --e3: 0 16px 48px rgba(16, 24, 38, 0.16), 0 0 0 1px var(--border);
+
+  /* Motion durations */
+  --dur-1: 90ms;
+  --dur-2: 160ms;
+  --dur-3: 240ms;
+  --dur-4: 400ms;
+  --dur-5: 600ms;
+
+  /* Motion easings */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Shell dimensions */
+  --shell-panel-h: 36px;
+  --shell-dock-h: 104px;
+}
+
+@media (max-width: 1400px) {
+  :root {
+    --shell-panel-h: 32px;
+    --shell-dock-h: 88px;
+  }
+}
