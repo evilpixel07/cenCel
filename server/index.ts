@@ -17,7 +17,7 @@ import { validateNickname } from '../src/content/copy.js';
 
 const PORT = Number(process.env.PORT ?? 4173);
 const HOST = process.env.HOST ?? '127.0.0.1';
-const APP_VERSION = '0.1.0';
+const APP_VERSION = '1.0.0';
 
 const VALID_CATEGORIES = new Set(['student', 'college', 'faculty', 'guest']);
 const VALID_MODES = new Set(['quick', 'gauntlet']);
