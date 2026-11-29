@@ -145,17 +145,18 @@ export function buildMazeRevealTrace(
   playerTimeMs: number,
 ): RevealTrace {
   const solved = solveMazeOptimal(instance);
-  const sampled = sampleSnapshots(solved.snapshots, 40);
+  const sampled = sampleSnapshots(solved.snapshots, 36);
   const cellsArr = Array.from(instance.cells);
 
+  // Phase 1: Search wavefront expansion (BFS / A*)
   const frames: TraceFrame[] = sampled.map((snap, idx) => {
     const isFirst = idx === 0;
-    const isLast = idx === sampled.length - 1;
+    const isLastWave = idx === sampled.length - 1;
     const caption = isFirst
       ? 'Scanning every road at once…'
-      : isLast
-        ? 'Exit found. Here is the shortest route.'
-        : `Node ${snap.visited.length} reached. All neighbours queued.`;
+      : isLastWave
+        ? 'Exit found! Tracing the shortest route…'
+        : `Node ${snap.visited.length} reached. Expanding frontier…`;
 
     return {
       step: idx + 1,
@@ -168,28 +169,38 @@ export function buildMazeRevealTrace(
         exit: instance.exit,
         visited: snap.visited,
         frontier: snap.frontier,
-        algoPath: isLast ? solved.path : [],
+        algoPath: [],
         playerPath,
       },
     };
   });
 
-  // Add final path-reveal hold frame
-  frames.push({
-    step: frames.length + 1,
-    caption: `Shortest route: ${solved.optimalSteps} steps.`,
-    visual: {
-      width: instance.width,
-      height: instance.height,
-      cells: cellsArr,
-      start: instance.start,
-      exit: instance.exit,
-      visited: solved.snapshots[solved.snapshots.length - 1]?.visited ?? [],
-      frontier: [],
-      algoPath: solved.path,
-      playerPath,
-    },
-  });
+  // Phase 2: Ghost Car progressively driving the optimal shortest route
+  const fullVisited = solved.snapshots[solved.snapshots.length - 1]?.visited ?? [];
+  const pathLen = solved.path.length;
+  const driveFrames = Math.min(18, Math.max(4, pathLen));
+  for (let d = 1; d <= driveFrames; d++) {
+    const endIdx = Math.max(1, Math.round((d / driveFrames) * pathLen));
+    const partialPath = solved.path.slice(0, endIdx);
+    const isDone = endIdx >= pathLen;
+    frames.push({
+      step: frames.length + 1,
+      caption: isDone
+        ? `Shortest route: ${solved.optimalSteps} steps.`
+        : `Ghost Car driving optimal leg (${endIdx}/${pathLen})…`,
+      visual: {
+        width: instance.width,
+        height: instance.height,
+        cells: cellsArr,
+        start: instance.start,
+        exit: instance.exit,
+        visited: fullVisited,
+        frontier: [],
+        algoPath: partialPath,
+        playerPath,
+      },
+    });
+  }
 
   const isAStar = instance.difficulty === 'hard';
   return {

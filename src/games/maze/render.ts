@@ -183,15 +183,19 @@ export function renderMazeRevealCanvas(
     );
   }
 
-  // Frontier cells
+  // Frontier cells (crisp gold diamonds)
   ctx.fillStyle = palette.algo;
   for (const f of visual.frontier) {
-    ctx.fillRect(
-      offsetX + f.x * cellSize + cellSize * 0.28,
-      offsetY + f.y * cellSize + cellSize * 0.28,
-      cellSize * 0.44,
-      cellSize * 0.44,
-    );
+    const cx = offsetX + (f.x + 0.5) * cellSize;
+    const cy = offsetY + (f.y + 0.5) * cellSize;
+    const r = cellSize * 0.24;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.lineTo(cx + r, cy);
+    ctx.lineTo(cx, cy + r);
+    ctx.lineTo(cx - r, cy);
+    ctx.closePath();
+    ctx.fill();
   }
 
   // Player trail (solid cyan)
@@ -210,21 +214,34 @@ export function renderMazeRevealCanvas(
     ctx.restore();
   }
 
-  // Algorithm optimal path (dashed gold)
-  if (visual.algoPath.length > 1) {
-    ctx.save();
-    ctx.strokeStyle = palette.algo;
-    ctx.lineWidth = Math.max(3, Math.floor(cellSize * 0.18));
-    ctx.setLineDash([6, 4]);
-    ctx.beginPath();
-    for (let i = 0; i < visual.algoPath.length; i++) {
-      const px = offsetX + (visual.algoPath[i].x + 0.5) * cellSize;
-      const py = offsetY + (visual.algoPath[i].y + 0.5) * cellSize;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
+  // Algorithm optimal path (dashed gold) + Ghost Car riding the head
+  if (visual.algoPath.length > 0) {
+    if (visual.algoPath.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = palette.algo;
+      ctx.lineWidth = Math.max(3, Math.floor(cellSize * 0.2));
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      for (let i = 0; i < visual.algoPath.length; i++) {
+        const px = offsetX + (visual.algoPath[i].x + 0.5) * cellSize;
+        const py = offsetY + (visual.algoPath[i].y + 0.5) * cellSize;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
     }
+
+    const head = visual.algoPath[visual.algoPath.length - 1];
+    const gx = offsetX + (head.x + 0.5) * cellSize;
+    const gy = offsetY + (head.y + 0.5) * cellSize;
+    ctx.fillStyle = palette.algo;
+    ctx.beginPath();
+    ctx.arc(gx, gy, cellSize * 0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = palette.surface;
+    ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.restore();
   }
 
   // Walls

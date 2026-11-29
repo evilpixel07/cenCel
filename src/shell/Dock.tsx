@@ -59,11 +59,11 @@ export function Dock({ activeRoute, onSelect }: DockProps) {
         <motion.button
           type="button"
           className="dock-tile"
-          data-active={activeRoute === 's13-admin-login' || activeRoute === 's14-control'}
+          data-active={activeRoute === 'admin'}
           title="Control Room"
           aria-label="Control Room"
           whileHover={motionSpec.dockHover}
-          onClick={() => onSelect('s13-admin-login')}
+          onClick={() => onSelect('admin')}
         >
           <KeyIcon size={28} />
         </motion.button>

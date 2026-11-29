@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { COPY } from '@/content/copy';
 import { motionSpec } from '@/design/motion';
@@ -56,6 +56,7 @@ export function App() {
   const activeGame = useRunStore((s) => s.game);
   const activeResult = useRunStore((s) => s.result);
   const clearRun = useRunStore((s) => s.clearRun);
+  const [adminAuthed, setAdminAuthed] = useState(false);
 
   const soundEnabled = useConfigStore((s) => s.soundEnabled);
   const idleTimeoutMs = useConfigStore((s) => s.idleTimeoutMs);
@@ -73,10 +74,6 @@ export function App() {
 
   // FR-052: Ctrl+Shift+R station reset & FR-040: Ctrl+Alt+A / L-C-T admin chord
   useEffect(() => {
-    if (window.location.pathname === '/admin') {
-      navigate('s13-admin-login');
-    }
-
     let lctBuffer = '';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'R' || e.key === 'r')) {
@@ -92,7 +89,7 @@ export function App() {
 
       if (e.ctrlKey && e.altKey && (e.key === 'a' || e.key === 'A')) {
         e.preventDefault();
-        navigate('s13-admin-login');
+        navigate('admin');
         return;
       }
 
@@ -101,7 +98,7 @@ export function App() {
         lctBuffer = (lctBuffer + e.key.toLowerCase()).slice(-3);
         if (lctBuffer === 'lct') {
           lctBuffer = '';
-          navigate('s13-admin-login');
+          navigate('admin');
         }
       }
     };
@@ -115,8 +112,7 @@ export function App() {
       route !== 's00-boot' &&
       route !== 's01-attract' &&
       route !== 's12-hall' &&
-      route !== 's13-admin-login' &&
-      route !== 's14-control' &&
+      route !== 'admin' &&
       route !== 'kitchen-sink' &&
       !GAME_ROUTES.has(route) &&
       !isPaused;
@@ -314,16 +310,21 @@ export function App() {
                   onNextPlayer={returnToAttract}
                   onBack={() => goTo('s01-attract')}
                 />
-              ) : route === 's13-admin-login' ? (
-                <AdminLoginScreen
-                  onAuthenticated={() => goTo('s14-control')}
-                  onBack={() => goTo('s01-attract')}
-                />
-              ) : route === 's14-control' ? (
-                <ControlRoomScreen
-                  onExit={() => goTo('s01-attract')}
-                  onUnauthorized={() => goTo('s13-admin-login')}
-                />
+              ) : route === 'admin' ? (
+                adminAuthed ? (
+                  <ControlRoomScreen
+                    onExit={() => {
+                      setAdminAuthed(false);
+                      goTo('s01-attract');
+                    }}
+                    onUnauthorized={() => setAdminAuthed(false)}
+                  />
+                ) : (
+                  <AdminLoginScreen
+                    onAuthenticated={() => setAdminAuthed(true)}
+                    onBack={() => goTo('s01-attract')}
+                  />
+                )
               ) : route === 's15-interstitial' ? (
                 <GauntletInterstitialScreen
                   onNextGame={(target) => goTo(target)}

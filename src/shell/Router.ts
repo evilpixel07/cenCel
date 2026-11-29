@@ -14,8 +14,7 @@ export type ScreenRoute =
   | 's10-reveal'
   | 's11-result'
   | 's12-hall'
-  | 's13-admin-login'
-  | 's14-control'
+  | 'admin'
   | 's15-interstitial'
   | 'kitchen-sink';
 
@@ -33,13 +32,15 @@ const VALID_ROUTES = new Set<string>([
   's10-reveal',
   's11-result',
   's12-hall',
-  's13-admin-login',
-  's14-control',
+  'admin',
   's15-interstitial',
   'kitchen-sink',
 ]);
 
-export function parseHashRoute(hash: string): ScreenRoute {
+export function parseHashRoute(hash: string, pathname = ''): ScreenRoute {
+  if (pathname === '/admin') {
+    return 'admin';
+  }
   const cleaned = hash.replace(/^#\/?/, '').trim();
   if (VALID_ROUTES.has(cleaned)) {
     return cleaned as ScreenRoute;
@@ -48,23 +49,39 @@ export function parseHashRoute(hash: string): ScreenRoute {
 }
 
 export function navigate(route: ScreenRoute): void {
+  if (route === 'admin') {
+    if (window.location.pathname !== '/admin') {
+      window.history.pushState(null, '', '/admin');
+    }
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    return;
+  }
+  if (window.location.pathname !== '/') {
+    window.history.pushState(null, '', '/');
+  }
   const target = `#/${route}`;
   if (window.location.hash !== target) {
     window.location.hash = target;
+  } else {
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
   }
 }
 
 export function useHashRoute(): [ScreenRoute, (route: ScreenRoute) => void] {
   const [route, setRoute] = useState<ScreenRoute>(() =>
-    parseHashRoute(window.location.hash),
+    parseHashRoute(window.location.hash, window.location.pathname),
   );
 
   useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseHashRoute(window.location.hash));
+    const onRouteChange = () => {
+      setRoute(parseHashRoute(window.location.hash, window.location.pathname));
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('hashchange', onRouteChange);
+    window.addEventListener('popstate', onRouteChange);
+    return () => {
+      window.removeEventListener('hashchange', onRouteChange);
+      window.removeEventListener('popstate', onRouteChange);
+    };
   }, []);
 
   return [route, navigate];
@@ -84,8 +101,7 @@ export const ROUTE_BREADCRUMBS: Record<ScreenRoute, string> = {
   's10-reveal': 'Algorithm Reveal',
   's11-result': 'Result',
   's12-hall': 'Hall of Brainiacs',
-  's13-admin-login': 'Control Room ▸ Login',
-  's14-control': 'Control Room',
+  admin: 'Control Room',
   's15-interstitial': 'The Brainiac Gauntlet',
   'kitchen-sink': 'Design Kit',
 };
