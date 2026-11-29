@@ -11,6 +11,7 @@ import {
   queryGrandBoard,
   queryTodayStats,
 } from './boards.js';
+import { registerAdminRoutes } from './admin.js';
 import { validateNickname } from '../src/content/copy.js';
 
 const PORT = Number(process.env.PORT ?? 4173);
@@ -27,6 +28,8 @@ export function buildServer() {
 
   // Ensure DB and migrations are initialized on startup
   const db = getDb();
+
+  registerAdminRoutes(app, db, APP_VERSION);
 
   app.get('/api/health', async () => {
     return {

@@ -152,6 +152,107 @@ export async function finishGauntlet(payload: {
   }
 }
 
+export interface AdminDashboard {
+  sessions: number;
+  games: number;
+  solveRate: number;
+  topScore: number;
+  version: string;
+  dbPath: string;
+  freeMb: number;
+}
+
+export interface AdminScoreRow {
+  id: number;
+  sessionId: string;
+  nickname: string;
+  category: string;
+  gameId: string;
+  difficulty: Difficulty;
+  score: number;
+  solved: number;
+  voided: number;
+  createdAt: number;
+}
+
+export async function adminStatus(): Promise<{ authenticated: boolean; lockedRemainingSec: number }> {
+  const res = await fetch('/api/admin/status');
+  if (!res.ok) return { authenticated: false, lockedRemainingSec: 0 };
+  return (await res.json()) as { authenticated: boolean; lockedRemainingSec: number };
+}
+
+export async function adminLogin(pin: string): Promise<{ ok: boolean; error?: string; lockedRemainingSec?: number }> {
+  const res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pin }),
+  });
+  const data = (await res.json()) as { ok?: boolean; error?: string; lockedRemainingSec?: number };
+  return { ok: res.ok && Boolean(data.ok), error: data.error, lockedRemainingSec: data.lockedRemainingSec };
+}
+
+export async function adminLogout(): Promise<void> {
+  await fetch('/api/admin/logout', { method: 'POST' });
+}
+
+export async function adminDashboard(): Promise<AdminDashboard | null> {
+  const res = await fetch('/api/admin/dashboard');
+  if (!res.ok) return null;
+  return (await res.json()) as AdminDashboard;
+}
+
+export async function adminListScores(gameId = 'all', difficulty = 'all'): Promise<AdminScoreRow[]> {
+  const res = await fetch(`/api/admin/scores?gameId=${encodeURIComponent(gameId)}&difficulty=${encodeURIComponent(difficulty)}`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { scores: AdminScoreRow[] };
+  return data.scores;
+}
+
+export async function adminVoidScore(id: number, voided: boolean): Promise<boolean> {
+  const res = await fetch(`/api/admin/scores/${id}/${voided ? 'void' : 'restore'}`, { method: 'POST' });
+  return res.ok;
+}
+
+export async function adminRedactSession(sessionId: string): Promise<boolean> {
+  const res = await fetch(`/api/admin/sessions/${encodeURIComponent(sessionId)}/redact`, { method: 'POST' });
+  return res.ok;
+}
+
+export async function adminClearBoard(payload: { scope: 'game' | 'grand' | 'all'; gameId?: string; confirm: string }): Promise<boolean> {
+  const res = await fetch('/api/admin/boards/clear', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.ok;
+}
+
+export async function adminGetSettings(): Promise<{ idleTimeoutMs: number; soundEnabled: boolean; maxScoresPerBoard: number } | null> {
+  const res = await fetch('/api/admin/settings');
+  if (!res.ok) return null;
+  return (await res.json()) as { idleTimeoutMs: number; soundEnabled: boolean; maxScoresPerBoard: number };
+}
+
+export async function adminSaveSettings(payload: {
+  idleTimeoutMs?: number;
+  soundEnabled?: boolean;
+  maxScoresPerBoard?: number;
+  newPin?: string;
+}): Promise<boolean> {
+  const res = await fetch('/api/admin/settings', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  return res.ok;
+}
+
+export async function adminExportCsv(): Promise<{ path: string; rows: number } | null> {
+  const res = await fetch('/api/admin/export', { method: 'POST' });
+  if (!res.ok) return null;
+  return (await res.json()) as { path: string; rows: number };
+}
+
 export async function submitScore(
   payload: SubmitScorePayload,
 ): Promise<{ rank: number | null }> {

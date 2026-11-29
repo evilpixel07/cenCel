@@ -24,6 +24,8 @@ import { QueensScreen } from '@/games/queens/QueensScreen';
 import { RevealScreen } from '@/screens/s10-reveal/RevealScreen';
 import { ResultScreen } from '@/screens/s11-result/ResultScreen';
 import { HallScreen } from '@/screens/s12-hall/HallScreen';
+import { AdminLoginScreen } from '@/screens/s13-admin-login/AdminLoginScreen';
+import { ControlRoomScreen } from '@/screens/s14-control/ControlRoomScreen';
 import { GauntletInterstitialScreen } from '@/screens/s15-interstitial/GauntletInterstitialScreen';
 import { KitchenSink } from '@/screens/kitchen-sink/KitchenSink';
 
@@ -68,8 +70,13 @@ export function App() {
     navigate('s01-attract');
   }, [resetPlayer, clearRun]);
 
-  // FR-052: Ctrl+Shift+R station reset to attract without touching data
+  // FR-052: Ctrl+Shift+R station reset & FR-040: Ctrl+Alt+A / L-C-T admin chord
   useEffect(() => {
+    if (window.location.pathname === '/admin') {
+      navigate('s13-admin-login');
+    }
+
+    let lctBuffer = '';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'R' || e.key === 'r')) {
         e.preventDefault();
@@ -79,6 +86,22 @@ export function App() {
           body: 'Returned to attract screen',
           tone: 'brand',
         });
+        return;
+      }
+
+      if (e.ctrlKey && e.altKey && (e.key === 'a' || e.key === 'A')) {
+        e.preventDefault();
+        navigate('s13-admin-login');
+        return;
+      }
+
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag !== 'INPUT' && tag !== 'TEXTAREA' && e.key.length === 1) {
+        lctBuffer = (lctBuffer + e.key.toLowerCase()).slice(-3);
+        if (lctBuffer === 'lct') {
+          lctBuffer = '';
+          navigate('s13-admin-login');
+        }
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -91,6 +114,8 @@ export function App() {
       route !== 's00-boot' &&
       route !== 's01-attract' &&
       route !== 's12-hall' &&
+      route !== 's13-admin-login' &&
+      route !== 's14-control' &&
       route !== 'kitchen-sink' &&
       !GAME_ROUTES.has(route) &&
       !isPaused;
@@ -263,6 +288,16 @@ export function App() {
                 <HallScreen
                   onNextPlayer={returnToAttract}
                   onBack={() => goTo('s01-attract')}
+                />
+              ) : route === 's13-admin-login' ? (
+                <AdminLoginScreen
+                  onAuthenticated={() => goTo('s14-control')}
+                  onBack={() => goTo('s01-attract')}
+                />
+              ) : route === 's14-control' ? (
+                <ControlRoomScreen
+                  onExit={() => goTo('s01-attract')}
+                  onUnauthorized={() => goTo('s13-admin-login')}
                 />
               ) : route === 's15-interstitial' ? (
                 <GauntletInterstitialScreen
