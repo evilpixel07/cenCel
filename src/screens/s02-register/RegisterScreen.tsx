@@ -10,11 +10,12 @@ export function RegisterScreen({
   onNext: () => void;
   onBack: () => void;
 }) {
+  const nickname = useSessionStore((s) => s.nickname);
   const category = useSessionStore((s) => s.category);
   const setCategory = useSessionStore((s) => s.setCategory);
   const setNickname = useSessionStore((s) => s.setNickname);
 
-  const [rawName, setRawName] = useState('');
+  const [rawName, setRawName] = useState(nickname);
   const [touched, setTouched] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 

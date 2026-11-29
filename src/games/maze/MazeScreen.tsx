@@ -6,7 +6,7 @@ import { buildMazeRevealTrace, solveMazeOptimal } from './solve';
 import { readThemePalette, renderMazeGameplay, renderMazeRevealCanvas } from './render';
 import { DIR_E, DIR_N, DIR_S, DIR_W, type CellCoord, type MazeInstance } from './types';
 import { computeScore } from '@/games/shared/scoring';
-import { submitScore } from '@/data/api';
+import { createSession, submitScore } from '@/data/api';
 import { useSessionStore } from '@/state/session';
 import { useRunStore } from '@/state/run';
 import { Button, Card, Keycap, Timer } from '@/shell/ui/components';
@@ -23,8 +23,12 @@ export function MazeScreen({
   onQuit: () => void;
 }) {
   const meta = GAMES_BY_ID.maze;
+  const nickname = useSessionStore((s) => s.nickname);
+  const category = useSessionStore((s) => s.category);
+  const mode = useSessionStore((s) => s.mode);
   const difficulty = useSessionStore((s) => s.difficulty);
   const sessionId = useSessionStore((s) => s.sessionId);
+  const setSessionId = useSessionStore((s) => s.setSessionId);
   const setPausedGlobal = useSessionStore((s) => s.setPaused);
   const setCompletedRun = useRunStore((s) => s.setCompletedRun);
 
@@ -74,8 +78,20 @@ export function MazeScreen({
         inputs: finalTrail,
       };
 
+      let activeSessionId = sessionId;
+      if (!activeSessionId || activeSessionId.startsWith('local-')) {
+        const created = await createSession({
+          nickname: nickname || 'GUEST',
+          category,
+          mode,
+          difficulty,
+        });
+        activeSessionId = created.id;
+        setSessionId(activeSessionId);
+      }
+
       const { rank } = await submitScore({
-        sessionId: sessionId ?? 'local-session',
+        sessionId: activeSessionId,
         gameId: 'maze',
         difficulty,
         score,
@@ -105,7 +121,20 @@ export function MazeScreen({
 
       onReveal();
     },
-    [difficulty, instance, meta, onReveal, sessionId, setCompletedRun, setPausedGlobal, timeLimitMs],
+    [
+      category,
+      difficulty,
+      instance,
+      meta,
+      mode,
+      nickname,
+      onReveal,
+      sessionId,
+      setCompletedRun,
+      setPausedGlobal,
+      setSessionId,
+      timeLimitMs,
+    ],
   );
 
   // Sync global pause flag + pause on window blur (FR-011)
@@ -175,10 +204,10 @@ export function MazeScreen({
       setTrail(nextTrail);
 
       if (nextPos.x === instance.exit.x && nextPos.y === instance.exit.y) {
-        void finishGame(true, nextTrail, elapsedMs);
+        void finishGame(true, nextTrail, elapsedRef.current);
       }
     },
-    [paused, confirmGiveUp, instance, playerPos, trail, finishGame, elapsedMs],
+    [paused, confirmGiveUp, instance, playerPos, trail, finishGame],
   );
 
   // Keyboard controls (Arrows / WASD / P / Esc)

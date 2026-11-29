@@ -10,6 +10,7 @@ import { Button, Card, Keycap } from '@/shell/ui/components';
 import { useSessionStore } from '@/state/session';
 import { useConfigStore } from '@/state/config';
 import { useRunStore } from '@/state/run';
+import { createSession } from '@/data/api';
 import { BootScreen } from '@/screens/s00-boot/BootScreen';
 import { AttractScreen } from '@/screens/s01-attract/AttractScreen';
 import { RegisterScreen } from '@/screens/s02-register/RegisterScreen';
@@ -31,10 +32,13 @@ const GAME_ROUTES = new Set<ScreenRoute>([
 
 export function App() {
   const [route, goTo] = useHashRoute();
+  const sessionId = useSessionStore((s) => s.sessionId);
   const nickname = useSessionStore((s) => s.nickname);
   const category = useSessionStore((s) => s.category);
   const difficulty = useSessionStore((s) => s.difficulty);
   const isPaused = useSessionStore((s) => s.isPaused);
+  const setSessionId = useSessionStore((s) => s.setSessionId);
+  const setMode = useSessionStore((s) => s.setMode);
   const resetPlayer = useSessionStore((s) => s.resetPlayer);
   const clearRun = useRunStore((s) => s.clearRun);
 
@@ -104,7 +108,7 @@ export function App() {
     ? `PLAYER: ${nickname} · ${category.toUpperCase()}`
     : undefined;
 
-  const handleDockSelect = (target: ScreenRoute) => {
+  const handleDockSelect = async (target: ScreenRoute) => {
     if (!nickname && GAME_ROUTES.has(target)) {
       pushToast({
         title: COPY.s01Attract.dockLockTooltip,
@@ -112,6 +116,16 @@ export function App() {
       });
       goTo('s02-register');
       return;
+    }
+    if (GAME_ROUTES.has(target) && !sessionId) {
+      setMode('quick');
+      const res = await createSession({
+        nickname: nickname || 'GUEST',
+        category,
+        mode: 'quick',
+        difficulty,
+      });
+      setSessionId(res.id);
     }
     goTo(target);
   };

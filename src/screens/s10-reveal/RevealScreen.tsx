@@ -18,6 +18,12 @@ export function RevealScreen({ onContinue }: { onContinue: () => void }) {
   const [playing, setPlaying] = useState(() => !prefersReduced);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
+  useEffect(() => {
+    if (prefersReduced) {
+      setPlaying(false);
+    }
+  }, [prefersReduced]);
+
   const totalFrames = trace?.frames.length ?? 0;
   const currentFrame = trace?.frames[Math.min(frameIdx, Math.max(0, totalFrames - 1))];
   const isFinished = totalFrames > 0 && frameIdx >= totalFrames - 1;

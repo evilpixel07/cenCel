@@ -30,6 +30,8 @@ export function AttractScreen({ onStart }: { onStart: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'BUTTON' || tag === 'INPUT' || tag === 'A') return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         onStart();
