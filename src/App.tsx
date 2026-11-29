@@ -17,6 +17,10 @@ import { RegisterScreen } from '@/screens/s02-register/RegisterScreen';
 import { ModeScreen } from '@/screens/s03-mode/ModeScreen';
 import { GameDockScreen } from '@/screens/s04-dock/GameDockScreen';
 import { MazeScreen } from '@/games/maze/MazeScreen';
+import { GoblinsScreen } from '@/games/goblins/GoblinsScreen';
+import { TilesScreen } from '@/games/tiles/TilesScreen';
+import { CourierScreen } from '@/games/courier/CourierScreen';
+import { QueensScreen } from '@/games/queens/QueensScreen';
 import { RevealScreen } from '@/screens/s10-reveal/RevealScreen';
 import { ResultScreen } from '@/screens/s11-result/ResultScreen';
 import { KitchenSink } from '@/screens/kitchen-sink/KitchenSink';
@@ -188,6 +192,26 @@ export function App() {
                 />
               ) : route === 's05-maze' ? (
                 <MazeScreen
+                  onReveal={() => goTo('s10-reveal')}
+                  onQuit={() => goTo('s03-mode')}
+                />
+              ) : route === 's06-goblins' ? (
+                <GoblinsScreen
+                  onReveal={() => goTo('s10-reveal')}
+                  onQuit={() => goTo('s03-mode')}
+                />
+              ) : route === 's07-tiles' ? (
+                <TilesScreen
+                  onReveal={() => goTo('s10-reveal')}
+                  onQuit={() => goTo('s03-mode')}
+                />
+              ) : route === 's08-courier' ? (
+                <CourierScreen
+                  onReveal={() => goTo('s10-reveal')}
+                  onQuit={() => goTo('s03-mode')}
+                />
+              ) : route === 's09-queens' ? (
+                <QueensScreen
                   onReveal={() => goTo('s10-reveal')}
                   onQuit={() => goTo('s03-mode')}
                 />

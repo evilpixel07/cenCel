@@ -65,11 +65,17 @@ export function RevealScreen({ onContinue }: { onContinue: () => void }) {
     );
   }
 
-  const gap = Math.max(0, trace.player.primary - trace.optimal.primary);
+  const gap = trace.higherIsBetter
+    ? Math.max(0, trace.optimal.primary - trace.player.primary)
+    : Math.max(0, trace.player.primary - trace.optimal.primary);
   const effRatio =
-    trace.player.primary > 0
-      ? Math.min(1, trace.optimal.primary / Math.max(trace.player.primary, trace.optimal.primary))
-      : 0;
+    trace.higherIsBetter
+      ? trace.optimal.primary > 0
+        ? Math.min(1, trace.player.primary / trace.optimal.primary)
+        : 0
+      : trace.player.primary > 0
+        ? Math.min(1, trace.optimal.primary / Math.max(trace.player.primary, trace.optimal.primary))
+        : 0;
 
   return (
     <div style={{ width: '100%', maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>

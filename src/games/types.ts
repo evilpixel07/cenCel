@@ -24,6 +24,7 @@ export interface RevealTrace {
   frames: TraceFrame[];
   optimal: { primary: number; label: string };
   player: { primary: number; label: string; timeMs: number };
+  higherIsBetter?: boolean;
   captionLine: string;
 }
 
