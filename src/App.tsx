@@ -1,26 +1,57 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
+import { COPY } from '@/content/copy';
 import { motionSpec } from '@/design/motion';
 import { Panel } from '@/shell/Panel';
 import { Dock } from '@/shell/Dock';
 import { ToastStack, useToastStore } from '@/shell/Toast';
 import { navigate, useHashRoute, type ScreenRoute } from '@/shell/Router';
 import { Button, Card, Keycap } from '@/shell/ui/components';
+import { useSessionStore } from '@/state/session';
+import { useConfigStore } from '@/state/config';
+import { BootScreen } from '@/screens/s00-boot/BootScreen';
+import { AttractScreen } from '@/screens/s01-attract/AttractScreen';
+import { RegisterScreen } from '@/screens/s02-register/RegisterScreen';
+import { ModeScreen } from '@/screens/s03-mode/ModeScreen';
+import { GameDockScreen } from '@/screens/s04-dock/GameDockScreen';
 import { KitchenSink } from '@/screens/kitchen-sink/KitchenSink';
 
-const DOCK_VISIBLE_ROUTES = new Set<ScreenRoute>(['s01-attract', 's03-mode', 's04-dock']);
+const DOCK_VISIBLE_ROUTES = new Set<ScreenRoute>(['s01-attract', 's03-mode']);
+const GAME_ROUTES = new Set<ScreenRoute>([
+  's05-maze',
+  's06-goblins',
+  's07-tiles',
+  's08-courier',
+  's09-queens',
+]);
 
 export function App() {
   const [route, goTo] = useHashRoute();
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const nickname = useSessionStore((s) => s.nickname);
+  const category = useSessionStore((s) => s.category);
+  const difficulty = useSessionStore((s) => s.difficulty);
+  const isPaused = useSessionStore((s) => s.isPaused);
+  const resetPlayer = useSessionStore((s) => s.resetPlayer);
+
+  const soundEnabled = useConfigStore((s) => s.soundEnabled);
+  const idleTimeoutMs = useConfigStore((s) => s.idleTimeoutMs);
+  const toggleSound = useConfigStore((s) => s.toggleSound);
   const pushToast = useToastStore((s) => s.push);
+
+  const difficultyLabel =
+    COPY.difficulties.find((d) => d.id === difficulty)?.label ?? 'ROOKIE';
+
+  const returnToAttract = useCallback(() => {
+    resetPlayer();
+    navigate('s01-attract');
+  }, [resetPlayer]);
 
   // FR-052: Ctrl+Shift+R station reset to attract without touching data
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'R' || e.key === 'r')) {
         e.preventDefault();
-        navigate('s01-attract');
+        returnToAttract();
         pushToast({
           title: 'Station reset',
           body: 'Returned to attract screen',
@@ -30,71 +61,139 @@ export function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [pushToast]);
+  }, [returnToAttract, pushToast]);
+
+  // Idle manager: 45s inactivity on non-game screens returns to attract
+  useEffect(() => {
+    const isIdleEligible =
+      route !== 's00-boot' &&
+      route !== 's01-attract' &&
+      route !== 'kitchen-sink' &&
+      !GAME_ROUTES.has(route) &&
+      !isPaused;
+
+    if (!isIdleEligible) return;
+
+    let timer = window.setTimeout(returnToAttract, idleTimeoutMs);
+
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(returnToAttract, idleTimeoutMs);
+    };
+
+    const events = ['pointerdown', 'keydown', 'mousemove'] as const;
+    for (const ev of events) {
+      window.addEventListener(ev, resetTimer, { passive: true });
+    }
+    return () => {
+      window.clearTimeout(timer);
+      for (const ev of events) {
+        window.removeEventListener(ev, resetTimer);
+      }
+    };
+  }, [route, isPaused, idleTimeoutMs, returnToAttract]);
 
   const showDock = DOCK_VISIBLE_ROUTES.has(route);
+  const playerLabel = nickname
+    ? `PLAYER: ${nickname} · ${category.toUpperCase()}`
+    : undefined;
+
+  const handleDockSelect = (target: ScreenRoute) => {
+    if (!nickname && GAME_ROUTES.has(target)) {
+      pushToast({
+        title: COPY.s01Attract.dockLockTooltip,
+        tone: 'warn',
+      });
+      goTo('s02-register');
+      return;
+    }
+    goTo(target);
+  };
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="shell-root desktop-canvas">
-      <Panel
-        route={route}
-        soundEnabled={soundEnabled}
-        onToggleSound={() => setSoundEnabled((s) => !s)}
-        onHomeClick={() => goTo('s01-attract')}
-      />
+        <Panel
+          route={route}
+          playerLabel={playerLabel}
+          difficulty={difficultyLabel}
+          soundEnabled={soundEnabled}
+          onToggleSound={() => {
+            const next = toggleSound();
+            pushToast({
+              title: next ? COPY.errors.soundsOn : COPY.errors.soundsOff,
+              tone: 'you',
+            });
+          }}
+          onHomeClick={returnToAttract}
+        />
 
-      <ToastStack />
+        <ToastStack />
 
-      <main className="shell-main" style={{ paddingBottom: showDock ? '136px' : 'var(--sp-6)' }}>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={route}
-            initial={motionSpec.panelIn.initial}
-            animate={motionSpec.panelIn.animate}
-            exit={motionSpec.panelIn.exit}
-            transition={motionSpec.panelIn.transition}
-            style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {route === 'kitchen-sink' ? (
-              <KitchenSink onBack={() => goTo('s01-attract')} />
-            ) : (
-              <Card className="shell-stub-card">
-                <div style={{ maxWidth: 640, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--sp-5)', alignItems: 'center' }}>
-                  <h1 className="t-display" style={{ color: 'var(--ink)' }}>
-                    BRAINIAC ARCADE
-                  </h1>
-                  <p className="t-h2" style={{ color: 'var(--brand-strong)' }}>
-                    OUTSMART THE MACHINE
-                  </p>
-                  <p className="t-body" style={{ color: 'var(--ink-soft)' }}>
-                    Five Games. One Algorithm. Zero Mercy.
-                  </p>
-                  <div style={{ display: 'flex', gap: 'var(--sp-4)', marginTop: 'var(--sp-3)' }}>
-                    <Button variant="primary" onClick={() => goTo('s02-register')}>
-                      PRESS START
-                    </Button>
-                    <Button variant="secondary" onClick={() => goTo('kitchen-sink')}>
-                      OPEN DESIGN KIT
-                    </Button>
+        <main className="shell-main" style={{ paddingBottom: showDock ? '136px' : 'var(--sp-6)' }}>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={route}
+              initial={motionSpec.panelIn.initial}
+              animate={motionSpec.panelIn.animate}
+              exit={motionSpec.panelIn.exit}
+              transition={motionSpec.panelIn.transition}
+              style={{
+                width: '100%',
+                height: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              {route === 's00-boot' ? (
+                <BootScreen onDone={() => goTo('s01-attract')} />
+              ) : route === 's01-attract' ? (
+                <AttractScreen onStart={() => goTo('s02-register')} />
+              ) : route === 's02-register' ? (
+                <RegisterScreen
+                  onNext={() => goTo('s03-mode')}
+                  onBack={returnToAttract}
+                />
+              ) : route === 's03-mode' ? (
+                <ModeScreen
+                  onQuickPlay={() => goTo('s04-dock')}
+                  onGauntlet={() => goTo('s05-maze')}
+                  onBack={() => goTo('s02-register')}
+                />
+              ) : route === 's04-dock' ? (
+                <GameDockScreen
+                  onLaunchGame={(target) => goTo(target)}
+                  onBack={() => goTo('s03-mode')}
+                />
+              ) : route === 'kitchen-sink' ? (
+                <KitchenSink onBack={() => goTo('s01-attract')} />
+              ) : (
+                <Card>
+                  <div style={{ maxWidth: 520, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)', alignItems: 'center' }}>
+                    <h2 className="t-h2">Module Pending (Phase 3+)</h2>
+                    <p className="t-body" style={{ color: 'var(--ink-soft)' }}>
+                      Route <span className="t-mono">{route}</span> is wired in the router and ready for implementation.
+                    </p>
+                    <div style={{ display: 'flex', gap: 'var(--sp-3)' }}>
+                      <Button variant="secondary" onClick={() => goTo('s04-dock')}>
+                        Back to Games
+                      </Button>
+                      <Button variant="ghost" onClick={returnToAttract}>
+                        Attract
+                      </Button>
+                    </div>
+                    <p className="t-caption" style={{ color: 'var(--ink-muted)' }}>
+                      Reset chord: <Keycap>Ctrl</Keycap> + <Keycap>Shift</Keycap> + <Keycap>R</Keycap>
+                    </p>
                   </div>
-                  <p className="t-caption" style={{ color: 'var(--ink-muted)', marginTop: 'var(--sp-2)' }}>
-                    Route: <span className="t-mono">{route}</span> · Reset chord: <Keycap>Ctrl</Keycap> + <Keycap>Shift</Keycap> + <Keycap>R</Keycap>
-                  </p>
-                </div>
-              </Card>
-            )}
-          </motion.div>
-        </AnimatePresence>
-      </main>
+                </Card>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </main>
 
-      {showDock && <Dock activeRoute={route} onSelect={goTo} />}
+        {showDock && <Dock activeRoute={route} onSelect={handleDockSelect} />}
       </div>
     </MotionConfig>
   );
