@@ -167,7 +167,7 @@ export function GoblinsScreen({
       if (num >= 1 && num <= instance.items.length) {
         const item = instance.items[num - 1];
         toggleItem(item.id, item.weight, pausedRef.current);
-      } else if (e.key === 'Enter') {
+      } else if (e.key === 'Enter' && selectedIds.length > 0) {
         e.preventDefault();
         void finishGame(true, selectedIds, totalValue, elapsedRef.current);
       }
@@ -332,6 +332,7 @@ export function GoblinsScreen({
                   </div>
                   <Button
                     variant="primary"
+                    disabled={selectedIds.length === 0}
                     onClick={() => void finishGame(true, selectedIds, totalValue, elapsedMs)}
                   >
                     Submit satchel →

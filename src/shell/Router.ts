@@ -38,7 +38,7 @@ const VALID_ROUTES = new Set<string>([
 ]);
 
 export function parseHashRoute(hash: string, pathname = ''): ScreenRoute {
-  if (pathname === '/admin') {
+  if (pathname.replace(/\/+$/, '') === '/admin') {
     return 'admin';
   }
   const cleaned = hash.replace(/^#\/?/, '').trim();
