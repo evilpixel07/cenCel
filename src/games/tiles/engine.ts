@@ -241,20 +241,24 @@ export function renderTilesBoard(
 
     if (val === 0) {
       ctx.fillStyle = palette.surfaceAlt;
-      ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8);
+      ctx.beginPath();
+      ctx.roundRect(x + 4, y + 4, cell - 8, cell - 8, 14);
+      ctx.fill();
       continue;
     }
 
     const inPlace = val === i + 1;
     ctx.fillStyle = inPlace ? palette.youFill : palette.surfaceAlt;
-    ctx.fillRect(x + 4, y + 4, cell - 8, cell - 8);
+    ctx.beginPath();
+    ctx.roundRect(x + 4, y + 4, cell - 8, cell - 8, 14);
+    ctx.fill();
 
     ctx.strokeStyle = inPlace ? palette.you : palette.borderStrong;
     ctx.lineWidth = 2;
-    ctx.strokeRect(x + 4, y + 4, cell - 8, cell - 8);
+    ctx.stroke();
 
     ctx.fillStyle = palette.ink;
-    ctx.font = `700 ${Math.floor(cell * 0.38)}px monospace`;
+    ctx.font = `700 ${Math.floor(cell * 0.36)}px Inter, -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(val), x + cell / 2, y + cell / 2);
@@ -262,7 +266,7 @@ export function renderTilesBoard(
 
   if (showHeuristic !== undefined) {
     ctx.fillStyle = palette.algo;
-    ctx.font = '700 16px monospace';
+    ctx.font = '700 16px Inter, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(`h = ${showHeuristic}`, 18, 26);
   }

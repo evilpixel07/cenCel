@@ -25,15 +25,15 @@ export function readThemePalette(): ThemePalette {
   const get = (v: string, fb: string) => styles.getPropertyValue(v).trim() || fb;
   return {
     surface: get('--surface', 'rgb(255, 255, 255)'),
-    surfaceAlt: get('--surface-alt', 'rgb(247, 249, 252)'),
-    ink: get('--ink', 'rgb(16, 24, 38)'),
-    borderStrong: get('--border-strong', 'rgb(185, 194, 211)'),
-    you: get('--you', 'rgb(0, 124, 151)'),
-    youFill: get('--you-fill', 'rgb(216, 240, 246)'),
-    algo: get('--algo', 'rgb(162, 107, 0)'),
-    algoFill: get('--algo-fill', 'rgb(251, 237, 208)'),
-    brand: get('--brand', 'rgb(194, 24, 127)'),
-    success: get('--success', 'rgb(6, 122, 85)'),
+    surfaceAlt: get('--surface-alt', 'rgb(246, 246, 243)'),
+    ink: get('--ink', 'rgb(0, 0, 0)'),
+    borderStrong: get('--border-strong', 'rgb(200, 200, 193)'),
+    you: get('--you', 'rgb(67, 94, 229)'),
+    youFill: get('--you-fill', 'rgba(67, 94, 229, 0.12)'),
+    algo: get('--algo', 'rgb(126, 35, 139)'),
+    algoFill: get('--algo-fill', 'rgba(126, 35, 139, 0.11)'),
+    brand: get('--brand', 'rgb(230, 0, 35)'),
+    success: get('--success', 'rgb(16, 60, 37)'),
   };
 }
 
@@ -57,7 +57,7 @@ export function renderMazeGameplay(
   const offsetX = Math.floor((canvasW - cellSize * instance.width) / 2);
   const offsetY = Math.floor((canvasH - cellSize * instance.height) / 2);
 
-  // Subtle floor grid
+  // Warm cream floor
   ctx.fillStyle = palette.surfaceAlt;
   ctx.fillRect(offsetX, offsetY, cellSize * instance.width, cellSize * instance.height);
 
@@ -81,7 +81,7 @@ export function renderMazeGameplay(
   );
   ctx.fill();
 
-  // Player trail (solid cyan line)
+  // Player trail (solid blue line)
   if (trail.length > 1) {
     ctx.strokeStyle = palette.you;
     ctx.lineWidth = Math.max(3, Math.floor(cellSize * 0.16));
@@ -183,7 +183,7 @@ export function renderMazeRevealCanvas(
     );
   }
 
-  // Frontier cells (crisp gold diamonds)
+  // Frontier cells (editorial purple diamonds)
   ctx.fillStyle = palette.algo;
   for (const f of visual.frontier) {
     const cx = offsetX + (f.x + 0.5) * cellSize;
@@ -198,7 +198,7 @@ export function renderMazeRevealCanvas(
     ctx.fill();
   }
 
-  // Player trail (solid cyan)
+  // Player trail (solid blue)
   if (visual.playerPath.length > 1) {
     ctx.save();
     ctx.strokeStyle = palette.you;
@@ -214,7 +214,7 @@ export function renderMazeRevealCanvas(
     ctx.restore();
   }
 
-  // Algorithm optimal path (dashed gold) + Ghost Car riding the head
+  // Algorithm optimal path (dashed purple) + Ghost Car riding the head
   if (visual.algoPath.length > 0) {
     if (visual.algoPath.length > 1) {
       ctx.save();

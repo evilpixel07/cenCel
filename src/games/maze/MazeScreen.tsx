@@ -279,35 +279,47 @@ export function MazeScreen({
   };
 
   return (
-    <div style={{ width: '100%', maxWidth: 1120, display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
+    <div
+      style={{
+        width: '100%',
+        maxWidth: 'min(1280px, 96vw)',
+        margin: '0 auto',
+        padding: 'var(--sp-lg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--sp-lg)',
+      }}
+    >
       {/* Shared HUD */}
-      <Card>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
+      <div className="ui-card-soft" style={{ padding: 'var(--sp-lg) var(--sp-xl)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-lg)', flexWrap: 'wrap' }}>
           <div>
-            <h1 className="t-h2">{meta.name}</h1>
-            <p className="t-caption" style={{ color: 'var(--ink-muted)', margin: 0 }}>
-              {meta.tagline} · <Keycap>WASD</Keycap> / <Keycap>Arrows</Keycap>
+            <h1 className="t-heading-lg">{meta.name}</h1>
+            <p className="t-body-sm" style={{ color: 'var(--mute)', margin: '2px 0 0' }}>
+              {meta.tagline} · <Keycap>WASD</Keycap> / <Keycap>Arrows</Keycap> or click adjacent cell
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-6)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-xl)', flexWrap: 'wrap' }}>
             <div style={{ textAlign: 'right' }}>
-              <div className="t-micro" style={{ color: 'var(--ink-muted)' }}>STEPS</div>
-              <div className="t-mono-lg">{Math.max(0, trail.length - 1)}</div>
+              <div className="t-caption-md" style={{ color: 'var(--mute)' }}>Steps</div>
+              <div className="t-heading-lg t-tabular">{Math.max(0, trail.length - 1)}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div className="t-micro" style={{ color: 'var(--ink-muted)' }}>TIME</div>
+              <div className="t-caption-md" style={{ color: 'var(--mute)' }}>Time left</div>
               <Timer remainingMs={Math.max(0, timeLimitMs - elapsedMs)} totalMs={timeLimitMs} />
             </div>
-            <Button variant="secondary" onClick={() => setPaused(true)}>
-              ⏸
-            </Button>
-            <Button variant="danger" onClick={() => setConfirmGiveUp(true)}>
-              {COPY.hud.giveUp}
-            </Button>
+            <div style={{ display: 'flex', gap: 'var(--sp-sm)' }}>
+              <Button variant="secondary" onClick={() => setPaused(true)}>
+                Pause
+              </Button>
+              <Button variant="danger" onClick={() => setConfirmGiveUp(true)}>
+                {COPY.hud.giveUp}
+              </Button>
+            </div>
           </div>
         </div>
-      </Card>
+      </div>
 
       {/* Canvas Playfield */}
       <Card>
@@ -320,10 +332,10 @@ export function MazeScreen({
             style={{
               width: '100%',
               height: 'auto',
-              maxWidth: 'min(960px, calc((100vh - 205px) * 16 / 9))',
-              maxHeight: 'calc(100vh - 205px)',
+              maxWidth: 'min(960px, calc((100vh - 230px) * 16 / 9))',
+              maxHeight: 'calc(100vh - 230px)',
               aspectRatio: '16 / 9',
-              borderRadius: 'var(--r-sm)',
+              borderRadius: 'var(--r-md)',
               cursor: 'pointer',
             }}
           />
@@ -332,21 +344,10 @@ export function MazeScreen({
 
       {/* Pause Overlay */}
       {paused && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--overlay)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 55,
-          }}
-        >
+        <div className="ui-modal-scrim">
           <Window title={COPY.hud.paused} onClose={() => setPaused(false)} width={440}>
             {!confirmQuit ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
                 <Button variant="primary" onClick={() => setPaused(false)}>
                   {COPY.hud.resume}
                 </Button>
@@ -358,17 +359,17 @@ export function MazeScreen({
                 </Button>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-                <h3 className="t-h3">LEAVE THIS GAME?</h3>
-                <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+                <h3 className="t-heading-md">Leave this game?</h3>
+                <p className="t-body-md" style={{ margin: 0 }}>
                   Your run will not be scored.
                 </p>
-                <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', gap: 'var(--sp-md)', justifyContent: 'flex-end' }}>
                   <Button variant="secondary" onClick={() => setConfirmQuit(false)}>
-                    STAY
+                    Stay
                   </Button>
                   <Button variant="danger" confirm onClick={onQuit}>
-                    QUIT
+                    Quit
                   </Button>
                 </div>
               </div>
@@ -379,26 +380,15 @@ export function MazeScreen({
 
       {/* Give Up Confirm */}
       {confirmGiveUp && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--overlay)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 55,
-          }}
-        >
-          <Window title="GIVE UP?" onClose={() => setConfirmGiveUp(false)} width={440}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-              <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
-                The machine will finish it for you.
+        <div className="ui-modal-scrim">
+          <Window title="Give up?" onClose={() => setConfirmGiveUp(false)} width={440}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+              <p className="t-body-md" style={{ margin: 0 }}>
+                The algorithm will finish the maze and reveal its optimal shortest path.
               </p>
-              <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', gap: 'var(--sp-md)', justifyContent: 'flex-end' }}>
                 <Button variant="secondary" onClick={() => setConfirmGiveUp(false)}>
-                  KEEP PLAYING
+                  Keep playing
                 </Button>
                 <Button
                   variant="danger"
@@ -408,7 +398,7 @@ export function MazeScreen({
                     void finishGame(false, trail, elapsedMs);
                   }}
                 >
-                  SHOW ME
+                  Show me
                 </Button>
               </div>
             </div>

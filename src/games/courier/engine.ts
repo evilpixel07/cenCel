@@ -223,7 +223,7 @@ export function drawCompassRose(
   ctx.fill();
 
   ctx.fillStyle = palette.ink;
-  ctx.font = '700 10px monospace';
+  ctx.font = '700 10px Inter, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
   ctx.fillText('N', cx, cy - r - 3);
@@ -264,12 +264,14 @@ function drawLegWithLabel(
     const mx = (a.x + b.x) / 2;
     const my = (a.y + b.y) / 2;
     ctx.fillStyle = palette.surface;
-    ctx.fillRect(mx - 27, my - 15, 54, 30);
+    ctx.beginPath();
+    ctx.roundRect(mx - 27, my - 15, 54, 30, 999);
+    ctx.fill();
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2.5;
-    ctx.strokeRect(mx - 27, my - 15, 54, 30);
+    ctx.lineWidth = 2;
+    ctx.stroke();
     ctx.fillStyle = palette.ink;
-    ctx.font = '700 16px monospace';
+    ctx.font = '700 14px Inter, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${distVal}k`, mx, my + 1);
@@ -362,13 +364,15 @@ export function renderCourierMap(
         const ly = cities[i].y + (cities[j].y - cities[i].y) * t;
         ctx.globalAlpha = 1;
         ctx.fillStyle = palette.surface;
-        ctx.fillRect(lx - 24, ly - 14, 48, 28);
-        ctx.strokeStyle = palette.ink;
-        ctx.lineWidth = 1.75;
+        ctx.beginPath();
+        ctx.roundRect(lx - 24, ly - 14, 48, 28, 999);
+        ctx.fill();
+        ctx.strokeStyle = palette.borderStrong;
+        ctx.lineWidth = 1.5;
         ctx.setLineDash([]);
-        ctx.strokeRect(lx - 24, ly - 14, 48, 28);
+        ctx.stroke();
         ctx.fillStyle = palette.ink;
-        ctx.font = '700 15px monospace';
+        ctx.font = '700 13px Inter, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(`${distMatrix[i][j]}k`, lx, ly + 1);
@@ -381,11 +385,11 @@ export function renderCourierMap(
 
   // Cartographic border + grid letters
   ctx.save();
-  ctx.strokeStyle = palette.ink;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = palette.borderStrong;
+  ctx.lineWidth = 1.5;
   ctx.strokeRect(18, 18, w - 36, h - 36);
   ctx.fillStyle = palette.ink;
-  ctx.font = '700 10px monospace';
+  ctx.font = '700 10px Inter, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ['A', 'B', 'C', 'D', 'E'].forEach((ch, idx) => {
     ctx.fillText(ch, 80 + idx * 160, 13);
@@ -425,37 +429,33 @@ export function renderCourierMap(
     const isHub = city.id === 0;
     const radius = isHub ? 34 : 26;
 
-    // Pin shadow
-    ctx.fillStyle = palette.borderStrong;
-    ctx.beginPath();
-    ctx.arc(city.x + 3, city.y + 4, radius, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Pin head
+    // Pin head (flat editorial pin)
     ctx.fillStyle = isHub ? palette.brand : visited ? palette.you : palette.surface;
     ctx.beginPath();
     ctx.arc(city.x, city.y, radius, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.strokeStyle = isHub ? palette.brand : visited ? palette.you : palette.ink;
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
     ctx.fillStyle = isHub || visited ? palette.surface : palette.ink;
-    ctx.font = isHub ? '700 19px monospace' : '700 17px monospace';
+    ctx.font = isHub ? '700 17px Inter, -apple-system, sans-serif' : '700 15px Inter, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(city.label, city.x, city.y + 1);
 
-    // District nameplate (above pin for HUB so it never overlaps downward routes; below for other cities)
+    // District nameplate pill
     const plateY = isHub ? city.y - radius - 30 : city.y + radius + 6;
     ctx.fillStyle = palette.surface;
-    ctx.fillRect(city.x - 62, plateY, 124, 26);
-    ctx.strokeStyle = palette.ink;
+    ctx.beginPath();
+    ctx.roundRect(city.x - 62, plateY, 124, 26, 999);
+    ctx.fill();
+    ctx.strokeStyle = palette.borderStrong;
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(city.x - 62, plateY, 124, 26);
+    ctx.stroke();
     ctx.fillStyle = palette.ink;
-    ctx.font = '700 14px monospace';
+    ctx.font = '700 12px Inter, -apple-system, sans-serif';
     ctx.fillText(city.district ?? '', city.x, plateY + 13);
   }
 
@@ -476,7 +476,7 @@ export function renderCourierMap(
   ctx.lineTo(116, h - 27);
   ctx.stroke();
   ctx.fillStyle = palette.ink;
-  ctx.font = '600 10px monospace';
+  ctx.font = '600 10px Inter, -apple-system, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('0     5     10 km', 34, h - 41);
   ctx.restore();

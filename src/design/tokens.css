@@ -1,52 +1,88 @@
 :root {
-  /* Surfaces (light only — paper desktop) */
-  --canvas: #EEF1F7;
-  --canvas-grid: #E2E7F1;
-  --surface: #FFFFFF;
-  --surface-alt: #F7F9FC;
-  --surface-sunk: #E7ECF4;
-  --terminal-bg: #FBFCFE;
-  --border: #D6DCE8;
-  --border-strong: #B9C2D3;
-  --overlay: rgba(238, 241, 247, 0.72);
+  /* Brand & Accent (design.md) */
+  --primary: #e60023;
+  --on-primary: #ffffff;
+  --primary-pressed: #cc001f;
 
-  /* Ink */
-  --ink: #101826;
-  --ink-soft: #3B4658;
-  --ink-muted: #5A6579;
-  --ink-faint: #8892A5;
-  --ink-inverse: #FFFFFF;
+  /* Ink & Text */
+  --ink: #000000;
+  --ink-soft: #211922;
+  --body: #33332e;
+  --charcoal: #262622;
+  --mute: #62625b;
+  --ash: #91918c;
+  --stone: #c8c8c1;
+  --on-dark: #ffffff;
+  --on-dark-mute: rgba(255, 255, 255, 0.7);
 
-  /* Meaning colours */
-  --you: #007C97;
-  --you-strong: #005F73;
-  --you-fill: #D8F0F6;
+  /* Surfaces & Hairlines */
+  --canvas: #ffffff;
+  --surface-soft: #fbfbf9;
+  --surface-card: #f6f6f3;
+  --surface-elevated: #ffffff;
+  --secondary-bg: #e5e5e0;
+  --secondary-pressed: #c8c8c1;
+  --on-secondary: #000000;
+  --surface-dark: #262622;
+  --hairline: #dadad3;
+  --hairline-soft: #e5e5e0;
 
-  --algo: #A26B00;
-  --algo-strong: #7F5200;
-  --algo-fill: #FBEDD0;
+  /* Focus & Semantic */
+  --focus-outer: #435ee5;
+  --focus-inner: #ffffff;
+  --accent-pressed-blue: #617bff;
+  --accent-purple: #7e238b;
+  --accent-purple-deep: #6845ab;
+  --success-deep: #103c25;
+  --success-pale: #c7f0da;
+  --error: #9e0a0a;
+  --error-deep: #cc001f;
 
-  --brand: #C2187F;
-  --brand-strong: #9C0F66;
-  --brand-fill: #FBE2F1;
+  /* Scrim & Single Modal Shadow */
+  --scrim: rgba(0, 0, 0, 0.5);
+  --shadow-modal: 0 8px 24px rgba(0, 0, 0, 0.16);
+  --scrim-image: rgba(0, 0, 0, 0.45);
 
-  --success: #067A55;
-  --success-fill: #D9F3E8;
+  /* Semantic Aliases for Canvas 2D Engines & Internal Surfaces */
+  --surface: var(--canvas);
+  --surface-alt: var(--surface-card);
+  --surface-sunk: var(--secondary-bg);
+  --border: var(--hairline);
+  --border-strong: var(--stone);
+  --ink-muted: var(--mute);
+  --ink-inverse: var(--on-primary);
+  --you: var(--focus-outer);
+  --you-strong: var(--focus-outer);
+  --you-fill: rgba(67, 94, 229, 0.12);
+  --algo: var(--accent-purple);
+  --algo-strong: var(--accent-purple-deep);
+  --algo-fill: rgba(126, 35, 139, 0.11);
+  --brand: var(--primary);
+  --brand-strong: var(--primary-pressed);
+  --brand-fill: rgba(230, 0, 35, 0.09);
+  --success: var(--success-deep);
+  --success-fill: var(--success-pale);
+  --warn: var(--accent-purple-deep);
+  --warn-fill: rgba(104, 69, 171, 0.12);
+  --danger: var(--error);
+  --danger-fill: rgba(158, 10, 10, 0.1);
 
-  --warn: #9A5B00;
-  --warn-fill: #FBEBCF;
+  /* Typography — Pin Sans across every text role (no serif, no monospace) */
+  --font-sans: 'Pin Sans', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 
-  --danger: #B42318;
-  --danger-fill: #FBE3E1;
+  /* Spacing (8px base + tight 4/6/12px steps) */
+  --sp-xxs: 4px;
+  --sp-xs: 6px;
+  --sp-sm: 8px;
+  --sp-md: 12px;
+  --sp-lg: 16px;
+  --sp-xl: 24px;
+  --sp-xxl: 32px;
+  --sp-section: 64px;
 
-  /* Typography */
-  --font-display: 'Silkscreen', ui-monospace, monospace;
-  --font-sans: 'IBM Plex Sans', system-ui, 'Segoe UI', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', monospace;
-
-  /* Spacing (8px base, 4px half-step) */
-  --sp-1: 2px;
-  --sp-2: 4px;
+  /* Legacy spacing aliases mapped to design.md scale */
+  --sp-1: 4px;
+  --sp-2: 6px;
   --sp-3: 8px;
   --sp-4: 12px;
   --sp-5: 16px;
@@ -54,39 +90,24 @@
   --sp-7: 32px;
   --sp-8: 48px;
   --sp-9: 64px;
-  --sp-10: 96px;
 
-  /* Radius */
-  --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 14px;
-  --r-pill: 999px;
+  /* Radius (strictly none, sm=8px, md=16px, lg=32px, full=9999px) */
+  --r-none: 0px;
+  --r-sm: 8px;
+  --r-md: 16px;
+  --r-lg: 32px;
+  --r-full: 9999px;
+  --r-pill: 9999px;
 
-  /* Elevation (shadow, not glow) */
-  --e1: 0 1px 2px rgba(16, 24, 38, 0.06), 0 0 0 1px var(--border);
-  --e2: 0 8px 24px rgba(16, 24, 38, 0.10), 0 0 0 1px var(--border);
-  --e3: 0 16px 48px rgba(16, 24, 38, 0.16), 0 0 0 1px var(--border);
-
-  /* Motion durations */
+  /* Motion */
   --dur-1: 90ms;
   --dur-2: 160ms;
   --dur-3: 240ms;
   --dur-4: 400ms;
-  --dur-5: 600ms;
-
-  /* Motion easings */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
 
-  /* Shell dimensions */
-  --shell-panel-h: 36px;
-  --shell-dock-h: 104px;
-}
-
-@media (max-width: 1400px) {
-  :root {
-    --shell-panel-h: 32px;
-    --shell-dock-h: 88px;
-  }
+  /* Layout */
+  --nav-h: 64px;
+  --container-max: 1280px;
 }

@@ -3,7 +3,7 @@ import { GAMES_BY_ID } from '@/games/index';
 import { finishGauntlet } from '@/data/api';
 import { GAUNTLET_ORDER, useSessionStore } from '@/state/session';
 import type { ScreenRoute } from '@/shell/Router';
-import { Button, Card, StatTile } from '@/shell/ui/components';
+import { Button, StatTile } from '@/shell/ui/components';
 import { Window } from '@/shell/Window';
 
 export function GauntletInterstitialScreen({
@@ -24,7 +24,7 @@ export function GauntletInterstitialScreen({
   const [confirmQuit, setConfirmQuit] = useState(false);
   const navigatedRef = useRef(false);
 
-  const nextRoundIdx = Math.min(4, gauntletRound); // 0-indexed next game
+  const nextRoundIdx = Math.min(4, gauntletRound);
   const nextGameId = GAUNTLET_ORDER[nextRoundIdx];
   const nextGame = GAMES_BY_ID[nextGameId];
   const runningTotal = gauntletScores.reduce((sum, s) => sum + s.score, 0);
@@ -62,19 +62,29 @@ export function GauntletInterstitialScreen({
   };
 
   return (
-    <Card>
-      <div style={{ width: 640, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--sp-5)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+    <div className="shell-centered page-band-soft">
+      <div
+        className="ui-modal-card"
+        style={{
+          width: 640,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--sp-xl)',
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-lg)', flexWrap: 'wrap' }}>
           <div>
-            <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>
-              THE BRAINIAC GAUNTLET
+            <span className="t-body-sm-strong" style={{ color: 'var(--accent-purple)' }}>
+              The Brainiac Gauntlet
             </span>
-            <h1 className="t-h1">round {gauntletRound} / 5 complete</h1>
+            <h1 className="t-heading-xl" style={{ marginTop: 'var(--sp-xxs)' }}>
+              Round {gauntletRound} of 5 complete
+            </h1>
           </div>
-          <StatTile label="RUNNING TOTAL" value={runningTotal} />
+          <StatTile label="Running total" value={runningTotal.toLocaleString()} />
         </div>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)' }}>
           {GAUNTLET_ORDER.map((gid, idx) => {
             const g = GAMES_BY_ID[gid];
             const entry = gauntletScores[idx];
@@ -86,67 +96,56 @@ export function GauntletInterstitialScreen({
                   display: 'flex',
                   justifyContent: 'space-between',
                   alignItems: 'center',
-                  padding: 'var(--sp-3) var(--sp-4)',
+                  padding: '12px 16px',
                   borderRadius: 'var(--r-md)',
-                  border: `1px solid ${isNext ? 'var(--brand-strong)' : 'var(--border)'}`,
+                  border: `1px solid ${isNext ? 'var(--accent-purple)' : 'var(--hairline)'}`,
                   background: entry
                     ? 'var(--you-fill)'
                     : isNext
-                      ? 'var(--brand-fill)'
-                      : 'var(--surface-alt)',
+                      ? 'var(--algo-fill)'
+                      : 'var(--surface-card)',
                 }}
               >
                 <span className="t-body-strong">
                   {idx + 1}. {g.name}
                 </span>
-                <span className="t-mono" style={{ fontWeight: 700 }}>
-                  {entry ? `${entry.score} pts` : isNext ? 'UP NEXT' : 'PENDING'}
+                <span className="t-body-sm-strong t-tabular" style={{ color: isNext ? 'var(--accent-purple)' : 'var(--ink)' }}>
+                  {entry ? `${entry.score.toLocaleString()} pts` : isNext ? 'Up next' : 'Pending'}
                 </span>
               </div>
             );
           })}
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-md)', flexWrap: 'wrap' }}>
           <Button variant="danger" onClick={() => setConfirmQuit(true)}>
-            QUIT GAUNTLET
+            Quit gauntlet
           </Button>
           <Button variant="primary" onClick={handleContinue}>
-            CONTINUE ({countdown}s) →
+            Continue ({countdown}s) →
           </Button>
         </div>
       </div>
 
       {confirmQuit && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--overlay)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 55,
-          }}
-        >
-          <Window title="QUIT THE GAUNTLET?" onClose={() => setConfirmQuit(false)} width={440}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-              <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
-                Your total so far is recorded as a partial run.
+        <div className="ui-modal-scrim">
+          <Window title="Quit the Gauntlet?" onClose={() => setConfirmQuit(false)} width={440}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+              <p className="t-body-md" style={{ margin: 0 }}>
+                Your total so far is recorded as a partial run on Grand Brainiac.
               </p>
-              <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', gap: 'var(--sp-md)', justifyContent: 'flex-end' }}>
                 <Button variant="secondary" onClick={() => setConfirmQuit(false)}>
-                  KEEP GOING
+                  Keep going
                 </Button>
                 <Button variant="danger" confirm onClick={() => void handleConfirmQuit()}>
-                  QUIT ANYWAY
+                  Quit anyway
                 </Button>
               </div>
             </div>
           </Window>
         </div>
       )}
-    </Card>
+    </div>
   );
 }

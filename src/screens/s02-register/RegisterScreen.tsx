@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { COPY, sanitiseNickname, validateNickname } from '@/content/copy';
 import { useSessionStore } from '@/state/session';
-import { Button, Card, Chip, Keycap } from '@/shell/ui/components';
+import { BrainMarkIcon } from '@/shell/icons';
+import { Button, Chip, IconButton, Keycap, TextInput } from '@/shell/ui/components';
 
 export function RegisterScreen({
   onNext,
@@ -46,76 +47,71 @@ export function RegisterScreen({
   };
 
   return (
-    <Card>
+    <div className="shell-centered page-band-soft" style={{ position: 'relative' }}>
       <form
         onSubmit={handleSubmit}
+        className="ui-modal-card"
         style={{
-          width: 560,
-          maxWidth: '100%',
+          width: 480,
           display: 'flex',
           flexDirection: 'column',
-          gap: 'var(--sp-5)',
+          gap: 'var(--sp-xl)',
         }}
       >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <span className="shell-brand-badge" style={{ width: 40, height: 40 }} aria-hidden="true">
+            <BrainMarkIcon size={20} />
+          </span>
+          <IconButton onClick={onBack} aria-label="Close registration">
+            ×
+          </IconButton>
+        </div>
+
         <div>
-          <h1 className="t-h1">{COPY.s02Register.heading}</h1>
-          <p className="t-caption" style={{ color: 'var(--ink-muted)', marginTop: 'var(--sp-1)' }}>
+          <h1 className="t-heading-lg">Welcome to Brainiac Arcade</h1>
+          <p className="t-body-md" style={{ color: 'var(--mute)', margin: 'var(--sp-xs) 0 0' }}>
             {COPY.s02Register.hint}
           </p>
         </div>
 
-        <div>
-          <div style={{ position: 'relative' }}>
-            <input
-              ref={inputRef}
-              type="text"
-              value={rawName}
-              onChange={(e) => {
-                setRawName(e.target.value);
-                if (!touched) setTouched(true);
-              }}
-              placeholder="ADITI"
-              aria-label={COPY.s02Register.heading}
-              aria-invalid={showError}
-              style={{
-                width: '100%',
-                height: 56,
-                padding: '0 72px 0 18px',
-                borderRadius: 'var(--r-md)',
-                border: `2px solid ${showError ? 'var(--danger)' : 'var(--border-strong)'}`,
-                background: 'var(--surface)',
-                color: 'var(--ink)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 22,
-                fontWeight: 700,
-              }}
-            />
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <label htmlFor="player-name-input" className="t-body-sm-strong">
+              {COPY.s02Register.heading}
+            </label>
             <span
-              className="t-mono"
+              className="t-caption-md t-tabular"
               style={{
-                position: 'absolute',
-                right: 16,
-                top: '50%',
-                transform: 'translateY(-50%)',
-                color: sanitiseNickname(rawName).length > 12 ? 'var(--danger)' : 'var(--ink-muted)',
-                fontSize: 14,
+                color: sanitiseNickname(rawName).length > 12 ? 'var(--error)' : 'var(--mute)',
               }}
             >
               {sanitiseNickname(rawName).length}/12
             </span>
           </div>
+
+          <TextInput
+            id="player-name-input"
+            ref={inputRef}
+            type="text"
+            value={rawName}
+            onChange={(e) => {
+              setRawName(e.target.value);
+              if (!touched) setTouched(true);
+            }}
+            placeholder="e.g. ADITI"
+            aria-invalid={showError}
+          />
+
           {showError && (
-            <p className="t-caption" role="alert" style={{ color: 'var(--danger)', marginTop: 'var(--sp-2)' }}>
+            <p className="t-body-sm" role="alert" style={{ color: 'var(--error)', margin: 0 }}>
               {validation.error}
             </p>
           )}
         </div>
 
-        <div>
-          <p className="t-micro" style={{ color: 'var(--ink-muted)', marginBottom: 'var(--sp-3)' }}>
-            {COPY.s02Register.subHeading}
-          </p>
-          <div style={{ display: 'flex', gap: 'var(--sp-3)', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          <span className="t-body-sm-strong">{COPY.s02Register.subHeading}</span>
+          <div style={{ display: 'flex', gap: 'var(--sp-sm)', flexWrap: 'wrap' }}>
             {COPY.categories.map((cat) => (
               <Chip
                 key={cat.id}
@@ -128,19 +124,19 @@ export function RegisterScreen({
           </div>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--sp-2)' }}>
-          <Button variant="ghost" onClick={onBack}>
-            {COPY.s03Mode.back}
-          </Button>
-          <Button type="submit" variant="primary" disabled={!validation.valid}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+          <Button type="submit" variant="primary" disabled={!validation.valid} style={{ width: '100%' }}>
             {COPY.s02Register.continueBtn}
+          </Button>
+          <Button variant="secondary" onClick={onBack} style={{ width: '100%' }}>
+            Cancel
           </Button>
         </div>
 
-        <p className="t-caption" style={{ color: 'var(--ink-muted)', textAlign: 'center', margin: 0 }}>
-          <Keycap>ENTER</Keycap> to continue · <Keycap>ESC</Keycap> to go back
+        <p className="t-caption-sm" style={{ color: 'var(--mute)', textAlign: 'center', margin: 0 }}>
+          <Keycap>Enter</Keycap> to continue · <Keycap>Esc</Keycap> to go back
         </p>
       </form>
-    </Card>
+    </div>
   );
 }

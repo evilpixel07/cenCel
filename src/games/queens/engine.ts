@@ -224,13 +224,13 @@ export function renderQueensBoard(
     ctx.arc(cx, cy, size * 0.28, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = palette.surface;
-    ctx.font = `700 ${Math.floor(size * 0.34)}px sans-serif`;
+    ctx.font = `700 ${Math.floor(size * 0.34)}px Inter, -apple-system, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('Q', cx, cy + 1);
   }
 
-  // Algorithm queens (gold) if reveal
+  // Algorithm queens (purple) if reveal
   if (algoQueens) {
     for (const q of algoQueens) {
       const cx = ox + (q.col + 0.5) * size;
@@ -240,7 +240,7 @@ export function renderQueensBoard(
       ctx.arc(cx, cy, size * 0.32, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = palette.surface;
-      ctx.font = `700 ${Math.floor(size * 0.36)}px sans-serif`;
+      ctx.font = `700 ${Math.floor(size * 0.36)}px Inter, -apple-system, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('♛', cx, cy + 1);

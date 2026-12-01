@@ -1,6 +1,7 @@
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useEffect, useState, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { motionSpec } from '@/design/motion';
+import { SearchIcon } from '@/shell/icons';
 
 type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -29,6 +30,30 @@ export function Button({
   );
 }
 
+export function IconButton({
+  className = '',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
+  return (
+    <button type="button" className={`ui-btn-icon-circle ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
+export function PillButton({
+  className = '',
+  children,
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
+  return (
+    <button type="button" className={`ui-btn-pill-on-image ${className}`} {...props}>
+      {children}
+    </button>
+  );
+}
+
 interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean;
   children: ReactNode;
@@ -48,17 +73,66 @@ export function Chip({ selected = false, className = '', children, ...props }: C
   );
 }
 
+export const TextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function TextInput({ className = '', ...props }, ref) {
+    return <input ref={ref} className={`ui-text-input ${className}`} {...props} />;
+  },
+);
+
+export function SearchBar({
+  value,
+  onChange,
+  onClear,
+  placeholder = 'Search puzzles, algorithms, ideas...',
+  className = '',
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
+  value: string;
+  onChange: (value: string) => void;
+  onClear?: () => void;
+}) {
+  return (
+    <div className={`ui-search-wrap ${className}`}>
+      <span className="ui-search-icon" aria-hidden="true">
+        <SearchIcon size={18} />
+      </span>
+      <input
+        type="search"
+        className="ui-search-input"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        {...props}
+      />
+      {value.length > 0 && (
+        <button
+          type="button"
+          className="ui-search-clear"
+          aria-label="Clear search"
+          onClick={() => {
+            onChange('');
+            onClear?.();
+          }}
+        >
+          ×
+        </button>
+      )}
+    </div>
+  );
+}
+
 interface CardProps {
   interactive?: boolean;
+  soft?: boolean;
   onClick?: () => void;
   className?: string;
   children: ReactNode;
 }
 
-export function Card({ interactive = false, onClick, className = '', children }: CardProps) {
+export function Card({ interactive = false, soft = false, onClick, className = '', children }: CardProps) {
   return (
     <div
-      className={`ui-card ${interactive ? 'ui-card-interactive' : ''} ${className}`}
+      className={`${soft ? 'ui-card-soft' : 'ui-card'} ${interactive ? 'ui-card-interactive' : ''} ${className}`}
       onClick={onClick}
       role={interactive ? 'button' : undefined}
       tabIndex={interactive ? 0 : undefined}
@@ -78,11 +152,27 @@ export function Card({ interactive = false, onClick, className = '', children }:
   );
 }
 
+export function PinOverlayPill({
+  children,
+  className = '',
+  style,
+}: {
+  children: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  return (
+    <span className={`ui-pin-overlay-pill ${className}`} style={style}>
+      {children}
+    </span>
+  );
+}
+
 export function StatTile({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="ui-stat">
-      <span className="t-micro ui-stat-label">{label}</span>
-      <span className="t-mono-lg">{value}</span>
+      <span className="t-caption-md ui-stat-label">{label}</span>
+      <span className="t-heading-lg t-tabular">{value}</span>
     </div>
   );
 }
@@ -138,7 +228,7 @@ export function Keycap({ children }: { children: ReactNode }) {
 }
 
 export function Terminal({
-  prompt = 'brainiac@solver:~$',
+  prompt = 'Solver trace',
   lines,
   instant = false,
 }: {
@@ -155,7 +245,6 @@ export function Terminal({
       return;
     }
     setCharCount(0);
-    const intervalMs = 1000 / motionSpec.typewriter.charsPerSecond;
     const id = window.setInterval(() => {
       setCharCount((prev) => {
         if (prev >= fullText.length) {
@@ -164,7 +253,7 @@ export function Terminal({
         }
         return prev + 1;
       });
-    }, intervalMs);
+    }, 22);
     return () => window.clearInterval(id);
   }, [fullText, instant]);
 
@@ -172,10 +261,12 @@ export function Terminal({
   const done = charCount >= fullText.length;
 
   return (
-    <div className="ui-terminal" role="region" aria-label="Algorithm Terminal">
-      <div>
-        <span className="ui-terminal-prompt">{prompt} </span>
-        <span style={{ whiteSpace: 'pre-wrap' }}>{visible}</span>
+    <div className="ui-terminal" role="region" aria-label="Algorithm Trace">
+      <div className="t-caption-md ui-terminal-prompt" style={{ marginBottom: 'var(--sp-xs)' }}>
+        {prompt}
+      </div>
+      <div className="t-body-sm t-tabular" style={{ whiteSpace: 'pre-wrap' }}>
+        {visible}
         {!done && <span className="ui-terminal-caret" aria-hidden="true" />}
       </div>
     </div>
@@ -196,13 +287,19 @@ export function GameCard({
   onClick?: () => void;
 }) {
   return (
-    <Card interactive={Boolean(onClick)} onClick={onClick} className="ui-game-card">
-      <div className="ui-game-card-icon">{icon}</div>
-      <h3 className="t-h2">{name}</h3>
-      <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
-        {story}
-      </p>
-      <span className="ui-game-card-tag">{algorithmTag}</span>
+    <Card interactive={Boolean(onClick)} onClick={onClick} soft>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--sp-sm)' }}>
+          <div className="ui-pin-avatar" style={{ width: 44, height: 44 }}>
+            {icon}
+          </div>
+          <PinOverlayPill>{algorithmTag}</PinOverlayPill>
+        </div>
+        <h3 className="t-heading-lg">{name}</h3>
+        <p className="t-body-sm" style={{ color: 'var(--body)', margin: 0 }}>
+          {story}
+        </p>
+      </div>
     </Card>
   );
 }
@@ -230,7 +327,6 @@ export function Table<T>({
           {columns.map((col) => (
             <th
               key={col.key}
-              className="t-micro"
               data-sorted={col.sorted ? 'true' : undefined}
             >
               {col.label}
@@ -242,9 +338,7 @@ export function Table<T>({
         {rows.map((row, idx) => (
           <tr key={rowKey(row, idx)}>
             {columns.map((col) => (
-              <td key={col.key} className="t-body">
-                {col.render(row)}
-              </td>
+              <td key={col.key}>{col.render(row)}</td>
             ))}
           </tr>
         ))}
@@ -266,8 +360,8 @@ export function EmptyState({
 }) {
   return (
     <div className="ui-empty-state">
-      <h3 className="t-h3">{title}</h3>
-      <p className="t-body" style={{ color: 'var(--ink-muted)', margin: 0 }}>
+      <h3 className="t-heading-lg">{title}</h3>
+      <p className="t-body-md" style={{ color: 'var(--mute)', margin: 0 }}>
         {body}
       </p>
       {actionLabel && onAction && (

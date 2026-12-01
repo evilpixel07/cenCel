@@ -2,7 +2,9 @@ import { useEffect } from 'react';
 import { COPY } from '@/content/copy';
 import { createSession } from '@/data/api';
 import { useSessionStore } from '@/state/session';
-import { Button, Card, Chip } from '@/shell/ui/components';
+import { Button, Chip, PinOverlayPill } from '@/shell/ui/components';
+import { PinArtwork } from '@/shell/ui/PinArtwork';
+import '@/screens/screens.css';
 
 export function ModeScreen({
   onQuickPlay,
@@ -45,92 +47,97 @@ export function ModeScreen({
   }, [onBack]);
 
   return (
-    <div style={{ width: '100%', maxWidth: 880, display: 'flex', flexDirection: 'column', gap: 'var(--sp-6)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1 className="t-h1">{COPY.s03Mode.heading}</h1>
-        <Button variant="ghost" onClick={onBack}>
-          {COPY.s03Mode.back}
-        </Button>
-      </div>
+    <div className="page-band-soft" style={{ flex: 1 }}>
+      <div className="page-section-tight" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-xxl)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--sp-lg)' }}>
+          <div>
+            <h1 className="t-display-lg">{COPY.s03Mode.heading}</h1>
+            <p className="t-body-md" style={{ color: 'var(--mute)', margin: 'var(--sp-xs) 0 0' }}>
+              Playing as {nickname || 'Guest'} · Select a match format and difficulty tier.
+            </p>
+          </div>
+          <Button variant="ghost" onClick={onBack}>
+            {COPY.s03Mode.back}
+          </Button>
+        </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-5)' }}>
-        <Card
-          interactive
-          onClick={() => {
-            setMode('quick');
-            onQuickPlay();
-          }}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)', height: '100%', justifyContent: 'space-between' }}>
-            <div>
-              <span className="t-micro" style={{ color: 'var(--you)' }}>
-                {COPY.s03Mode.quickPlay.meta}
-              </span>
-              <h2 className="t-h2" style={{ marginTop: 'var(--sp-2)' }}>
-                {COPY.s03Mode.quickPlay.title}
-              </h2>
-              <p className="t-body" style={{ color: 'var(--ink-soft)' }}>
-                {COPY.s03Mode.quickPlay.body}
-              </p>
+        <div className="mode-grid">
+          {/* Quick Play Feature Card */}
+          <div className="ui-feature-card" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-xl)', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+              <div className="ui-pin-card" style={{ aspectRatio: '16 / 10' }}>
+                <PinArtwork kind="maze" />
+                <div className="pin-top-badges">
+                  <PinOverlayPill>{COPY.s03Mode.quickPlay.meta}</PinOverlayPill>
+                </div>
+              </div>
+              <div>
+                <h2 className="t-heading-xl">{COPY.s03Mode.quickPlay.title}</h2>
+                <p className="t-body-md" style={{ margin: 'var(--sp-sm) 0 0' }}>
+                  {COPY.s03Mode.quickPlay.body} Pick any single puzzle from the discovery grid and compare your run against the optimal solver.
+                </p>
+              </div>
             </div>
+
             <Button
               variant="primary"
-              onClick={(e) => {
-                e.stopPropagation();
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => {
                 setMode('quick');
                 onQuickPlay();
               }}
             >
-              {COPY.s03Mode.quickPlay.action}
+              {COPY.s03Mode.quickPlay.action} →
             </Button>
           </div>
-        </Card>
 
-        <Card
-          interactive
-          onClick={handleStartGauntlet}
-        >
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)', height: '100%', justifyContent: 'space-between' }}>
-            <div>
-              <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>
-                {COPY.s03Mode.gauntlet.meta}
-              </span>
-              <h2 className="t-h2" style={{ marginTop: 'var(--sp-2)' }}>
-                {COPY.s03Mode.gauntlet.title}
-              </h2>
-              <p className="t-body" style={{ color: 'var(--ink-soft)' }}>
-                {COPY.s03Mode.gauntlet.body}
-              </p>
+          {/* Gauntlet Feature Card */}
+          <div className="ui-feature-card-soft" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-xl)', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+              <div className="ui-pin-card" style={{ aspectRatio: '16 / 10' }}>
+                <PinArtwork kind="gauntlet" />
+                <div className="pin-top-badges">
+                  <PinOverlayPill>{COPY.s03Mode.gauntlet.meta}</PinOverlayPill>
+                </div>
+              </div>
+              <div>
+                <h2 className="t-heading-xl">{COPY.s03Mode.gauntlet.title}</h2>
+                <p className="t-body-md" style={{ margin: 'var(--sp-sm) 0 0' }}>
+                  {COPY.s03Mode.gauntlet.body} Conquer all five puzzles consecutively for a Grand Brainiac standing.
+                </p>
+              </div>
             </div>
+
             <Button
               variant="secondary"
-              onClick={(e) => {
-                e.stopPropagation();
-                void handleStartGauntlet();
-              }}
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => void handleStartGauntlet()}
             >
-              {COPY.s03Mode.gauntlet.action}
+              {COPY.s03Mode.gauntlet.action} →
             </Button>
           </div>
-        </Card>
-      </div>
-
-      <Card>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
-          <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
-            {COPY.s03Mode.difficultyLabel}
-          </span>
-          {COPY.difficulties.map((d) => (
-            <Chip
-              key={d.id}
-              selected={difficulty === d.id}
-              onClick={() => setDifficulty(d.id)}
-            >
-              {d.label}
-            </Chip>
-          ))}
         </div>
-      </Card>
+
+        <div className="ui-card" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--sp-lg)', flexWrap: 'wrap' }}>
+          <div>
+            <div className="t-body-strong">Difficulty tier</div>
+            <div className="t-body-sm" style={{ color: 'var(--mute)' }}>
+              Higher tiers tighten time limits and increase puzzle complexity.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 'var(--sp-sm)', flexWrap: 'wrap' }}>
+            {COPY.difficulties.map((d) => (
+              <Chip
+                key={d.id}
+                selected={difficulty === d.id}
+                onClick={() => setDifficulty(d.id)}
+              >
+                {d.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

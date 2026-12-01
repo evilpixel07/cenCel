@@ -188,7 +188,7 @@ export function TilesScreen({
   return (
     <GameShell
       meta={meta}
-      statLabel="MOVES"
+      statLabel="Moves"
       statValue={moves}
       controlsHint={<><Keycap>WASD</Keycap> / Click tile · <Keycap>P</Keycap> pause</>}
       finished={finished}
@@ -220,11 +220,11 @@ export function TilesScreen({
                 style={{
                   width: '100%',
                   height: 'auto',
-                  maxWidth: 'min(760px, calc((100vh - 205px) * 800 / 520))',
-                  maxHeight: 'calc(100vh - 205px)',
+                  maxWidth: 'min(760px, calc((100vh - 230px) * 800 / 520))',
+                  maxHeight: 'calc(100vh - 230px)',
                   aspectRatio: '800 / 520',
                   cursor: 'pointer',
-                  borderRadius: 'var(--r-sm)',
+                  borderRadius: 'var(--r-md)',
                 }}
               />
             </div>

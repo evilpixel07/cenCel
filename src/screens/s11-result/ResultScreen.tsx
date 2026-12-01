@@ -1,7 +1,7 @@
 import { GAMES_BY_ID } from '@/games/index';
 import { useRunStore } from '@/state/run';
 import { useSessionStore } from '@/state/session';
-import { Button, Card, StatTile } from '@/shell/ui/components';
+import { Button, PinOverlayPill, StatTile } from '@/shell/ui/components';
 
 export function ResultScreen({
   onNextPlayer,
@@ -25,89 +25,109 @@ export function ResultScreen({
     const isTop10 = gauntletRank !== null && gauntletRank <= 10;
 
     return (
-      <Card>
-        <div style={{ width: 640, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--sp-5)', textAlign: 'center' }}>
+      <div className="shell-centered page-band-soft">
+        <div
+          className="ui-modal-card"
+          style={{
+            width: 640,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 'var(--sp-xl)',
+            textAlign: 'center',
+          }}
+        >
           <div>
-            <span className="t-micro" style={{ color: 'var(--brand-strong)' }}>
-              THE BRAINIAC GAUNTLET {gauntletPartial ? '· PARTIAL RUN' : '· COMPLETE'}
-            </span>
-            <h1 className="t-display" style={{ fontSize: 44, lineHeight: '52px', color: 'var(--ink)', marginTop: 'var(--sp-2)' }}>
-              GAUNTLET TOTAL: {total}
+            <PinOverlayPill style={{ background: 'var(--surface-card)' }}>
+              The Brainiac Gauntlet {gauntletPartial ? '· Partial run' : '· Complete'}
+            </PinOverlayPill>
+            <h1 className="t-display-lg t-tabular" style={{ marginTop: 'var(--sp-md)' }}>
+              Gauntlet total: {total.toLocaleString()}
             </h1>
           </div>
 
           <div
             style={{
-              padding: 'var(--sp-3) var(--sp-5)',
-              borderRadius: 'var(--r-pill)',
-              background: isTop10 ? 'var(--algo-fill)' : 'var(--surface-alt)',
-              color: isTop10 ? 'var(--algo-strong)' : 'var(--ink-muted)',
+              padding: 'var(--sp-md) var(--sp-lg)',
+              borderRadius: 'var(--r-full)',
+              background: isTop10 ? 'var(--success-pale)' : 'var(--surface-card)',
+              color: isTop10 ? 'var(--success-deep)' : 'var(--mute)',
               alignSelf: 'center',
             }}
           >
-            <span className="t-body-strong">
-              {isTop10 ? `YOU ARE #${gauntletRank} ON GRAND BRAINIAC` : 'Recorded on Grand Brainiac board'}
+            <span className="t-body-sm-strong">
+              {isTop10 ? `You placed #${gauntletRank} on Grand Brainiac` : 'Recorded on the Grand Brainiac board'}
             </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-2)', textAlign: 'left' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)', textAlign: 'left' }}>
             {gauntletScores.map((gs, idx) => (
               <div
                 key={`${gs.gameId}-${idx}`}
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
-                  padding: 'var(--sp-2) var(--sp-4)',
-                  borderRadius: 'var(--r-sm)',
-                  background: 'var(--surface-alt)',
+                  alignItems: 'center',
+                  padding: '12px 16px',
+                  borderRadius: 'var(--r-md)',
+                  background: 'var(--surface-card)',
                 }}
               >
                 <span className="t-body-strong">{GAMES_BY_ID[gs.gameId].name}</span>
-                <span className="t-mono" style={{ fontWeight: 700 }}>{gs.score} pts</span>
+                <span className="t-body-strong t-tabular">{gs.score.toLocaleString()} pts</span>
               </div>
             ))}
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--sp-4)' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--sp-md)', flexWrap: 'wrap' }}>
             <Button variant="primary" onClick={onNextPlayer}>
-              NEXT PLAYER
+              Next player
             </Button>
             <Button variant="secondary" onClick={onSeeBoard}>
-              SEE THE BOARD
+              See the board
             </Button>
           </div>
         </div>
-      </Card>
+      </div>
     );
   }
 
   if (!game || !result || !trace) {
     return (
-      <Card>
-        <Button variant="primary" onClick={onNextPlayer}>
-          NEXT PLAYER
-        </Button>
-      </Card>
+      <div className="shell-centered page-band-soft">
+        <div className="ui-modal-card" style={{ width: 420, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)', alignItems: 'center' }}>
+          <h1 className="t-heading-lg">Run finished</h1>
+          <Button variant="primary" onClick={onNextPlayer}>
+            Next player
+          </Button>
+        </div>
+      </div>
     );
   }
 
-  const heading = result.solved ? 'LEVEL CLEARED' : 'GAME OVER: WATCH THE ALGORITHM';
+  const heading = result.solved ? 'Level cleared' : 'Algorithm completed the run';
   const isTop10 = rank !== null && rank <= 10;
 
   return (
-    <Card>
-      <div style={{ width: 620, maxWidth: '100%', display: 'flex', flexDirection: 'column', gap: 'var(--sp-5)', textAlign: 'center' }}>
+    <div className="shell-centered page-band-soft">
+      <div
+        className="ui-modal-card"
+        style={{
+          width: 600,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 'var(--sp-xl)',
+          textAlign: 'center',
+        }}
+      >
         <div>
-          <span className="t-micro" style={{ color: 'var(--ink-muted)' }}>
+          <span className="t-body-sm-strong" style={{ color: 'var(--mute)' }}>
             {game.name}
           </span>
           <h1
-            className="t-display"
+            className="t-display-lg"
             style={{
-              fontSize: 44,
-              lineHeight: '52px',
-              color: result.solved ? 'var(--success)' : 'var(--brand-strong)',
-              marginTop: 'var(--sp-2)',
+              color: result.solved ? 'var(--success-deep)' : 'var(--ink)',
+              marginTop: 'var(--sp-xs)',
             }}
           >
             {heading}
@@ -116,33 +136,33 @@ export function ResultScreen({
 
         <div
           style={{
-            padding: 'var(--sp-3) var(--sp-5)',
-            borderRadius: 'var(--r-pill)',
-            background: isTop10 ? 'var(--algo-fill)' : 'var(--surface-alt)',
-            color: isTop10 ? 'var(--algo-strong)' : 'var(--ink-muted)',
+            padding: '10px 18px',
+            borderRadius: 'var(--r-full)',
+            background: isTop10 ? 'var(--success-pale)' : 'var(--surface-card)',
+            color: isTop10 ? 'var(--success-deep)' : 'var(--mute)',
             alignSelf: 'center',
           }}
         >
-          <span className="t-body-strong">
-            {isTop10 ? `YOU ARE #${rank} TODAY` : 'Not in the top 10 — yet.'}
+          <span className="t-body-sm-strong">
+            {isTop10 ? `You ranked #${rank} today` : 'Not in the top 10 yet — keep climbing!'}
           </span>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 'var(--sp-3)' }}>
-          <StatTile label="SCORE" value={result.score} />
-          <StatTile label={`YOUR ${trace.player.label}`} value={result.solved ? trace.player.primary : '—'} />
-          <StatTile label="OPTIMAL" value={trace.optimal.primary} />
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 'var(--sp-md)' }}>
+          <StatTile label="Score" value={result.score.toLocaleString()} />
+          <StatTile label={`Your ${trace.player.label}`} value={result.solved ? trace.player.primary : '—'} />
+          <StatTile label="Optimal" value={trace.optimal.primary} />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--sp-4)', marginTop: 'var(--sp-2)' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 'var(--sp-md)', flexWrap: 'wrap' }}>
           <Button variant="primary" onClick={onNextPlayer}>
-            NEXT PLAYER
+            Next player
           </Button>
           <Button variant="secondary" onClick={onSeeBoard}>
-            SEE THE BOARD
+            See the board
           </Button>
         </div>
       </div>
-    </Card>
+    </div>
   );
 }

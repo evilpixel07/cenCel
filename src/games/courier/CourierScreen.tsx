@@ -7,6 +7,7 @@ import { useSessionStore } from '@/state/session';
 import { useRunStore } from '@/state/run';
 import { Button, Card, Keycap } from '@/shell/ui/components';
 import { readThemePalette } from '@/games/maze/render';
+import '@/screens/screens.css';
 import {
   buildCourierRevealTrace,
   generateCourier,
@@ -125,7 +126,7 @@ export function CourierScreen({
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    renderCourierMap(ctx, CANVAS_W, CANVAS_H, instance.cities, tour, [], instance.dist);
+    renderCourierMap(ctx, CANVAS_W, CANVAS_H, instance.cities, tour, [], instance.dist, readThemePalette());
   }, [instance.cities, instance.dist, tour]);
 
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>, paused: boolean) => {
@@ -153,7 +154,7 @@ export function CourierScreen({
   return (
     <GameShell
       meta={meta}
-      statLabel="CITIES"
+      statLabel="Cities"
       statValue={`${tour.length}/${instance.cities.length}`}
       controlsHint={<>Click cities in loop order · <Keycap>P</Keycap> pause</>}
       finished={finished}
@@ -176,60 +177,61 @@ export function CourierScreen({
           ...(isComplete ? ['HUB'] : []),
         ];
         return (
-          <div style={{ display: 'grid', gridTemplateColumns: '2.4fr 1fr', gap: 'var(--sp-4)', alignItems: 'stretch' }}>
-            <div className="ui-card" style={{ padding: 'var(--sp-3)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <canvas
-                ref={canvasRef}
-                width={CANVAS_W}
-                height={CANVAS_H}
-                onClick={(e) => handleCanvasClick(e, paused)}
-                style={{
-                  width: '100%',
-                  height: 'auto',
-                  maxWidth: 'calc((100vh - 165px) * 1080 / 600)',
-                  maxHeight: 'calc(100vh - 165px)',
-                  aspectRatio: '1080 / 600',
-                  cursor: 'pointer',
-                  borderRadius: 'var(--r-md)',
-                  border: '1px solid var(--border)',
-                }}
-              />
-            </div>
-
+          <div className="split-main-sidebar">
             <Card>
-              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', gap: 'var(--sp-4)' }}>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
-                  <span className="t-micro" style={{ color: 'var(--you)' }}>
-                    DELIVERY MANIFEST
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <canvas
+                  ref={canvasRef}
+                  width={CANVAS_W}
+                  height={CANVAS_H}
+                  onClick={(e) => handleCanvasClick(e, paused)}
+                  style={{
+                    width: '100%',
+                    height: 'auto',
+                    maxWidth: 'calc((100vh - 230px) * 1080 / 600)',
+                    maxHeight: 'calc(100vh - 230px)',
+                    aspectRatio: '1080 / 600',
+                    cursor: 'pointer',
+                    borderRadius: 'var(--r-md)',
+                  }}
+                />
+              </div>
+            </Card>
+
+            <Card soft>
+              <div style={{ display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'space-between', gap: 'var(--sp-lg)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+                  <span className="t-body-sm-strong" style={{ color: 'var(--focus-outer)' }}>
+                    Delivery Manifest
                   </span>
                   <div
                     style={{
-                      padding: 'var(--sp-3)',
-                      background: 'var(--surface-alt)',
-                      border: '1px solid var(--border)',
+                      padding: 'var(--sp-lg)',
+                      background: 'var(--canvas)',
+                      border: '1px solid var(--hairline)',
                       borderRadius: 'var(--r-md)',
                     }}
                   >
-                    <div className="t-mono" style={{ fontSize: 15, fontWeight: 700, color: 'var(--ink)' }}>
+                    <div className="t-body-strong t-tabular">
                       {manifestLabels.join(' → ')}
                     </div>
                   </div>
-                  <p className="t-caption" style={{ color: 'var(--ink-soft)', margin: 0 }}>
+                  <p className="t-body-sm" style={{ color: 'var(--mute)', margin: 0 }}>
                     {isComplete ? (
-                      <>Total loop distance: <strong className="t-mono">{currentDist} km</strong></>
+                      <>Total loop distance: <strong className="t-tabular" style={{ color: 'var(--ink)' }}>{currentDist} km</strong></>
                     ) : (
                       'Click unvisited cities on the map to build your delivery loop back to HUB.'
                     )}
                   </p>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-2)' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--sp-sm)' }}>
                     <Button variant="secondary" onClick={() => setTour((t) => t.slice(0, -1))} disabled={tour.length <= 1}>
-                      UNDO
+                      Undo
                     </Button>
                     <Button variant="secondary" onClick={() => setTour([0])} disabled={tour.length <= 1}>
-                      CLEAR
+                      Clear
                     </Button>
                   </div>
                   <Button
@@ -237,7 +239,7 @@ export function CourierScreen({
                     disabled={!isComplete}
                     onClick={() => void finishGame(true, tour, elapsedMs)}
                   >
-                    SUBMIT LOOP →
+                    Submit loop →
                   </Button>
                 </div>
               </div>

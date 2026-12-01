@@ -108,31 +108,43 @@ export function GameShell({
   const effectivePaused = paused || confirmGiveUp || finished;
 
   return (
-    <div style={{ width: '100%', maxWidth: 'min(1400px, 96vw)', display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
-      <div className="ui-card" style={{ padding: 'var(--sp-3) var(--sp-5)' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-4)', flexWrap: 'wrap' }}>
+    <div
+      style={{
+        width: '100%',
+        maxWidth: 'min(1280px, 96vw)',
+        margin: '0 auto',
+        padding: 'var(--sp-lg)',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 'var(--sp-lg)',
+      }}
+    >
+      <div className="ui-card-soft" style={{ padding: 'var(--sp-lg) var(--sp-xl)' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--sp-lg)', flexWrap: 'wrap' }}>
           <div>
-            <h1 className="t-h2" style={{ fontSize: 22, lineHeight: '28px' }}>{meta.name}</h1>
-            <p className="t-caption" style={{ color: 'var(--ink-muted)', margin: 0, fontSize: 13 }}>
+            <h1 className="t-heading-lg">{meta.name}</h1>
+            <p className="t-body-sm" style={{ color: 'var(--mute)', margin: '2px 0 0' }}>
               {meta.tagline} · {controlsHint}
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-5)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-xl)', flexWrap: 'wrap' }}>
             <div style={{ textAlign: 'right' }}>
-              <div className="t-micro" style={{ color: 'var(--ink-muted)' }}>{statLabel}</div>
-              <div className="t-mono-lg" style={{ fontSize: 20, lineHeight: '26px' }}>{statValue}</div>
+              <div className="t-caption-md" style={{ color: 'var(--mute)' }}>{statLabel}</div>
+              <div className="t-heading-lg t-tabular">{statValue}</div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div className="t-micro" style={{ color: 'var(--ink-muted)' }}>TIME</div>
+              <div className="t-caption-md" style={{ color: 'var(--mute)' }}>Time left</div>
               <Timer remainingMs={Math.max(0, timeLimitMs - elapsedMs)} totalMs={timeLimitMs} />
             </div>
-            <Button variant="secondary" style={{ height: 42, padding: '0 16px' }} onClick={() => setPaused(true)}>
-              ⏸
-            </Button>
-            <Button variant="danger" style={{ height: 42, padding: '0 18px' }} onClick={() => setConfirmGiveUp(true)}>
-              {COPY.hud.giveUp}
-            </Button>
+            <div style={{ display: 'flex', gap: 'var(--sp-sm)' }}>
+              <Button variant="secondary" onClick={() => setPaused(true)}>
+                Pause
+              </Button>
+              <Button variant="danger" onClick={() => setConfirmGiveUp(true)}>
+                {COPY.hud.giveUp}
+              </Button>
+            </div>
           </div>
         </div>
       </div>
@@ -140,21 +152,10 @@ export function GameShell({
       {children({ paused: effectivePaused, elapsedMs })}
 
       {paused && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--overlay)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 55,
-          }}
-        >
+        <div className="ui-modal-scrim">
           <Window title={COPY.hud.paused} onClose={() => setPaused(false)} width={440}>
             {!confirmQuit ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-3)' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
                 <Button variant="primary" onClick={() => setPaused(false)}>
                   {COPY.hud.resume}
                 </Button>
@@ -166,17 +167,17 @@ export function GameShell({
                 </Button>
               </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-                <h3 className="t-h3">LEAVE THIS GAME?</h3>
-                <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+                <h3 className="t-heading-md">Leave this game?</h3>
+                <p className="t-body-md" style={{ margin: 0 }}>
                   Your run will not be scored.
                 </p>
-                <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'flex-end' }}>
+                <div style={{ display: 'flex', gap: 'var(--sp-md)', justifyContent: 'flex-end' }}>
                   <Button variant="secondary" onClick={() => setConfirmQuit(false)}>
-                    STAY
+                    Stay
                   </Button>
                   <Button variant="danger" confirm onClick={onQuit}>
-                    QUIT
+                    Quit
                   </Button>
                 </div>
               </div>
@@ -186,26 +187,15 @@ export function GameShell({
       )}
 
       {confirmGiveUp && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            background: 'var(--overlay)',
-            backdropFilter: 'blur(8px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 55,
-          }}
-        >
-          <Window title="GIVE UP?" onClose={() => setConfirmGiveUp(false)} width={440}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-4)' }}>
-              <p className="t-body" style={{ color: 'var(--ink-soft)', margin: 0 }}>
-                The machine will finish it for you.
+        <div className="ui-modal-scrim">
+          <Window title="Give up?" onClose={() => setConfirmGiveUp(false)} width={440}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
+              <p className="t-body-md" style={{ margin: 0 }}>
+                The algorithm will finish the puzzle and reveal its optimal solution.
               </p>
-              <div style={{ display: 'flex', gap: 'var(--sp-3)', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', gap: 'var(--sp-md)', justifyContent: 'flex-end' }}>
                 <Button variant="secondary" onClick={() => setConfirmGiveUp(false)}>
-                  KEEP PLAYING
+                  Keep playing
                 </Button>
                 <Button
                   variant="danger"
@@ -215,7 +205,7 @@ export function GameShell({
                     onGiveUp(elapsedRef.current);
                   }}
                 >
-                  SHOW ME
+                  Show me
                 </Button>
               </div>
             </div>

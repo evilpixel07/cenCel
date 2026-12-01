@@ -193,7 +193,7 @@ export function QueensScreen({
   return (
     <GameShell
       meta={meta}
-      statLabel="QUEENS"
+      statLabel="Queens"
       statValue={`${queens.length}/${instance.n}`}
       controlsHint={<>Click squares · <Keycap>P</Keycap> pause</>}
       finished={finished}
@@ -215,29 +215,29 @@ export function QueensScreen({
         elapsedRef.current = elapsedMs;
         return (
           <Card>
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--sp-3)' }}>
-            {instance.requireAllQuadrants && (
-              <span className="t-caption" style={{ color: 'var(--brand-strong)' }}>
-                Brainiac rule: Place at least 1 queen in every 4×4 corner quadrant.
-              </span>
-            )}
-            <canvas
-              ref={canvasRef}
-              width={CANVAS_W}
-              height={CANVAS_H}
-              onClick={(e) => handleCanvasClick(e, paused, elapsedMs)}
-              style={{
-                width: '100%',
-                height: 'auto',
-                maxWidth: 'min(760px, calc((100vh - 215px) * 800 / 520))',
-                maxHeight: 'calc(100vh - 215px)',
-                aspectRatio: '800 / 520',
-                cursor: 'pointer',
-                borderRadius: 'var(--r-sm)',
-              }}
-            />
-          </div>
-        </Card>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--sp-md)' }}>
+              {instance.requireAllQuadrants && (
+                <span className="ui-pin-overlay-pill" style={{ background: 'var(--algo-fill)', color: 'var(--accent-purple)' }}>
+                  Brainiac rule: Place at least 1 queen in every 4×4 corner quadrant.
+                </span>
+              )}
+              <canvas
+                ref={canvasRef}
+                width={CANVAS_W}
+                height={CANVAS_H}
+                onClick={(e) => handleCanvasClick(e, paused, elapsedMs)}
+                style={{
+                  width: '100%',
+                  height: 'auto',
+                  maxWidth: 'min(760px, calc((100vh - 245px) * 800 / 520))',
+                  maxHeight: 'calc(100vh - 245px)',
+                  aspectRatio: '800 / 520',
+                  cursor: 'pointer',
+                  borderRadius: 'var(--r-md)',
+                }}
+              />
+            </div>
+          </Card>
         );
       }}
     </GameShell>

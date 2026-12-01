@@ -2,9 +2,9 @@ import type { SVGProps } from 'react';
 
 type IconProps = SVGProps<SVGSVGElement> & { size?: number };
 
-export function BrainMarkIcon({ size = 20, ...props }: IconProps) {
+export function BrainMarkIcon({ size = 24, ...props }: IconProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M9.5 4.5a3.5 3.5 0 0 0-3.5 3.5c0 .7.2 1.3.5 1.8A3 3 0 0 0 5 12.5a3 3 0 0 0 1.8 2.7A3.5 3.5 0 0 0 10 19.5h2V4.5h-2.5Z" />
       <path d="M14.5 4.5A3.5 3.5 0 0 1 18 8c0 .7-.2 1.3-.5 1.8A3 3 0 0 1 19 12.5a3 3 0 0 1-1.8 2.7A3.5 3.5 0 0 1 14 19.5h-2V4.5h2.5Z" />
       <path d="M9 10h2m2 3h2m-5 3h2" />
@@ -12,17 +12,36 @@ export function BrainMarkIcon({ size = 20, ...props }: IconProps) {
   );
 }
 
-export function MazeIcon({ size = 40, ...props }: IconProps) {
+export function SearchIcon({ size = 18, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="M20 20l-3.5-3.5" />
+    </svg>
+  );
+}
+
+export function MenuIcon({ size = 20, ...props }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <line x1="4" y1="6" x2="20" y2="6" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="18" x2="20" y2="18" />
+    </svg>
+  );
+}
+
+export function MazeIcon({ size = 28, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <rect x="3" y="3" width="18" height="18" rx="2" />
+      <rect x="3" y="3" width="18" height="18" rx="3" />
       <path d="M3 9h6V3m6 0v6h6M9 21v-6H3m18 0h-6v6" />
       <circle cx="12" cy="12" r="1.5" fill="currentColor" />
     </svg>
   );
 }
 
-export function GoblinsIcon({ size = 40, ...props }: IconProps) {
+export function GoblinsIcon({ size = 28, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M8 7l1-3h6l1 3" />
@@ -32,18 +51,18 @@ export function GoblinsIcon({ size = 40, ...props }: IconProps) {
   );
 }
 
-export function TilesIcon({ size = 40, ...props }: IconProps) {
+export function TilesIcon({ size = 28, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <rect x="3" y="3" width="8" height="8" rx="1.5" />
-      <rect x="13" y="3" width="8" height="8" rx="1.5" />
-      <rect x="3" y="13" width="8" height="8" rx="1.5" />
+      <rect x="3" y="3" width="8" height="8" rx="2" />
+      <rect x="13" y="3" width="8" height="8" rx="2" />
+      <rect x="3" y="13" width="8" height="8" rx="2" />
       <path d="M14 17h6m-3-3v6" strokeDasharray="2 2" />
     </svg>
   );
 }
 
-export function CourierIcon({ size = 40, ...props }: IconProps) {
+export function CourierIcon({ size = 28, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <circle cx="6" cy="18" r="2.5" />
@@ -54,7 +73,7 @@ export function CourierIcon({ size = 40, ...props }: IconProps) {
   );
 }
 
-export function QueensIcon({ size = 40, ...props }: IconProps) {
+export function QueensIcon({ size = 28, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <path d="M4 18h16l-1.5 2.5h-13L4 18Z" />
@@ -64,7 +83,7 @@ export function QueensIcon({ size = 40, ...props }: IconProps) {
   );
 }
 
-export function KeyIcon({ size = 28, ...props }: IconProps) {
+export function KeyIcon({ size = 24, ...props }: IconProps) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" {...props}>
       <circle cx="8" cy="15" r="4" />

@@ -236,7 +236,7 @@ export function renderGoblinsReveal(
   bars.forEach((b, idx) => {
     const y = 70 + idx * 105;
     ctx.fillStyle = palette.ink;
-    ctx.font = '600 18px sans-serif';
+    ctx.font = '600 18px Inter, -apple-system, sans-serif';
     ctx.fillText(b.label, 60, y);
 
     ctx.fillStyle = palette.surfaceAlt;
@@ -248,7 +248,7 @@ export function renderGoblinsReveal(
 
   if (visual.dpRow) {
     ctx.fillStyle = palette.ink;
-    ctx.font = '500 14px monospace';
+    ctx.font = '600 14px Inter, -apple-system, sans-serif';
     ctx.fillText(`DP Row sample: [${visual.dpRow.slice(0, 12).join(', ')}…]`, 60, h - 32);
   }
 }
@@ -313,14 +313,14 @@ export function renderGoblinTreasureMap(
     ctx.lineWidth = 1.75;
     ctx.strokeRect(mx - 30, my - 14, 60, 28);
     ctx.fillStyle = palette.ink;
-    ctx.font = '700 15px monospace';
+    ctx.font = '700 14px Inter, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`${b.weight} kg`, mx, my + 1);
   }
   ctx.restore();
 
-  // Cyan expedition trail linking packed treasures
+  // Blue expedition trail linking packed treasures
   const packed = items.filter((it) => selectedIds.includes(it.id));
   if (packed.length > 1) {
     ctx.save();
@@ -342,7 +342,7 @@ export function renderGoblinTreasureMap(
       ctx.lineWidth = 2.5;
       ctx.strokeRect(mx - 32, my - 15, 64, 30);
       ctx.fillStyle = palette.ink;
-      ctx.font = '700 15px monospace';
+      ctx.font = '700 14px Inter, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(`+${b.weight}kg`, mx, my + 1);
@@ -350,7 +350,7 @@ export function renderGoblinTreasureMap(
     ctx.restore();
   }
 
-  // Vault chambers / treasure markers (larger, high-contrast)
+  // Vault chambers / treasure markers (clean 16px-feel flat cards, no shadow)
   items.forEach((item, idx) => {
     const picked = selectedIds.includes(item.id);
     const boxW = 220;
@@ -358,39 +358,39 @@ export function renderGoblinTreasureMap(
     const bx = item.x - boxW / 2;
     const by = item.y - boxH / 2;
 
-    // Chamber card shadow
-    ctx.fillStyle = palette.borderStrong;
-    ctx.fillRect(bx + 4, by + 4, boxW, boxH);
-
     // Chamber card
     ctx.fillStyle = picked ? palette.youFill : palette.surface;
-    ctx.fillRect(bx, by, boxW, boxH);
-    ctx.strokeStyle = picked ? palette.you : palette.ink;
-    ctx.lineWidth = picked ? 3 : 2;
-    ctx.strokeRect(bx, by, boxW, boxH);
+    ctx.beginPath();
+    ctx.roundRect(bx, by, boxW, boxH, 16);
+    ctx.fill();
+    ctx.strokeStyle = picked ? palette.you : palette.borderStrong;
+    ctx.lineWidth = picked ? 3 : 1.5;
+    ctx.stroke();
 
     // Key number badge
     ctx.fillStyle = picked ? palette.you : palette.ink;
-    ctx.fillRect(bx + 10, by + 10, 26, 24);
+    ctx.beginPath();
+    ctx.roundRect(bx + 10, by + 10, 26, 24, 8);
+    ctx.fill();
     ctx.fillStyle = palette.surface;
-    ctx.font = '700 14px monospace';
+    ctx.font = '700 14px Inter, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(idx + 1), bx + 23, by + 22);
 
     // Item name
     ctx.fillStyle = palette.ink;
-    ctx.font = '700 16px sans-serif';
+    ctx.font = '700 16px Inter, -apple-system, sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(item.name, bx + 44, by + 23);
 
     ctx.fillStyle = palette.ink;
-    ctx.font = '700 13px monospace';
+    ctx.font = '600 12px Inter, -apple-system, sans-serif';
     ctx.fillText(item.chamber.toUpperCase(), bx + 10, by + 51);
 
     // Weight & Value tags
     ctx.fillStyle = palette.ink;
-    ctx.font = '700 15px monospace';
+    ctx.font = '700 14px Inter, -apple-system, sans-serif';
     ctx.fillText(`${item.weight} kg`, bx + 10, by + 76);
 
     ctx.fillStyle = palette.algo;

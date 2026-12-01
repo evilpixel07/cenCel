@@ -54,11 +54,9 @@ export function ToastStack() {
             transition={motionSpec.toastIn.transition}
             onClick={() => dismiss(t.id)}
           >
-            <span className="t-body-strong" style={{ fontSize: '15px', lineHeight: '20px' }}>
-              {t.title}
-            </span>
+            <span className="t-body-sm-strong">{t.title}</span>
             {t.body && (
-              <span className="t-caption" style={{ color: 'var(--ink-soft)' }}>
+              <span className="t-caption-md" style={{ color: 'var(--mute)' }}>
                 {t.body}
               </span>
             )}

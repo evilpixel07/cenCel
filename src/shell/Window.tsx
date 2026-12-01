@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import { motionSpec } from '@/design/motion';
+import { IconButton } from '@/shell/ui/components';
 
 interface WindowProps {
   title: string;
@@ -9,48 +10,37 @@ interface WindowProps {
   width?: number | string;
 }
 
-export function Window({ title, onClose, children, width = 680 }: WindowProps) {
+/** Modal card following design.md's modal-card spec (32px radius, 32px padding, 16px ambient shadow) */
+export function Window({ title, onClose, children, width = 480 }: WindowProps) {
   return (
     <motion.section
-      className="win-frame"
+      className="ui-modal-card"
       style={{ width }}
-      initial={motionSpec.windowOpen.initial}
-      animate={motionSpec.windowOpen.animate}
-      exit={motionSpec.windowOpen.exit}
-      transition={motionSpec.windowOpen.transition}
+      initial={motionSpec.modalOpen.initial}
+      animate={motionSpec.modalOpen.animate}
+      exit={motionSpec.modalOpen.exit}
+      transition={motionSpec.modalOpen.transition}
       role="dialog"
+      aria-modal="true"
       aria-label={title}
     >
-      <div className="win-titlebar">
-        <div className="win-titlebar-left">
-          <div className="win-dots">
-            <button
-              type="button"
-              className="win-dot win-dot-close"
-              onClick={onClose}
-              aria-label="Close window"
-              disabled={!onClose}
-            />
-            <span className="win-dot win-dot-min" aria-hidden="true" />
-            <span className="win-dot win-dot-max" aria-hidden="true" />
-          </div>
-          <span className="t-body-strong" style={{ fontSize: '16px' }}>
-            {title}
-          </span>
-        </div>
-
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 'var(--sp-lg)',
+          marginBottom: 'var(--sp-xl)',
+        }}
+      >
+        <h2 className="t-heading-lg">{title}</h2>
         {onClose && (
-          <button
-            type="button"
-            className="win-close-btn"
-            onClick={onClose}
-            aria-label="Close"
-          >
+          <IconButton onClick={onClose} aria-label="Close modal">
             ×
-          </button>
+          </IconButton>
         )}
       </div>
-      <div className="win-body">{children}</div>
+      <div>{children}</div>
     </motion.section>
   );
 }
