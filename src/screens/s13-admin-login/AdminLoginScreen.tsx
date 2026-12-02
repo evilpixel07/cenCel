@@ -15,12 +15,22 @@ export function AdminLoginScreen({
   const [error, setError] = useState<string | null>(null);
   const [lockedSec, setLockedSec] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [serverUnreachable, setServerUnreachable] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const onAuthedRef = useRef(onAuthenticated);
+  onAuthedRef.current = onAuthenticated;
 
   useEffect(() => {
+    let active = true;
     adminStatus().then((st) => {
+      if (!active) return;
+      if (st.unreachable) {
+        setServerUnreachable(true);
+        return;
+      }
+      setServerUnreachable(false);
       if (st.authenticated) {
-        onAuthenticated();
+        onAuthedRef.current();
         return;
       }
       if (st.lockedRemainingSec > 0) {
@@ -28,7 +38,10 @@ export function AdminLoginScreen({
       }
     });
     inputRef.current?.focus();
-  }, [onAuthenticated]);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (lockedSec <= 0) return;
@@ -47,7 +60,8 @@ export function AdminLoginScreen({
     try {
       const res = await adminLogin(pin.trim());
       if (res.ok) {
-        onAuthenticated();
+        setServerUnreachable(false);
+        onAuthedRef.current();
         return;
       }
       setPin('');
@@ -57,6 +71,8 @@ export function AdminLoginScreen({
       } else {
         setError(res.error ?? 'Invalid PIN');
       }
+    } catch {
+      setError('Unable to verify PIN. Check that the backend server is running.');
     } finally {
       setSubmitting(false);
     }
@@ -89,6 +105,22 @@ export function AdminLoginScreen({
         <p className="t-body-sm" style={{ color: 'var(--mute)', margin: 0 }}>
           Enter the stall operator PIN to manage scores, reset boards, and export results. Three wrong attempts lock this screen for 60s.
         </p>
+
+        {serverUnreachable && (
+          <div
+            role="alert"
+            style={{
+              padding: '12px 16px',
+              borderRadius: 'var(--r-md)',
+              background: 'var(--danger-fill)',
+              color: 'var(--error)',
+            }}
+          >
+            <span className="t-body-sm">
+              Backend API server is not responding on port 4173. Run <strong>npm run dev</strong> or <strong>npm run start</strong> so staff login is available.
+            </span>
+          </div>
+        )}
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-sm)' }}>
           <label className="t-body-sm-strong" htmlFor="admin-pin-input">

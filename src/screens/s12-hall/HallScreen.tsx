@@ -30,12 +30,12 @@ interface NormalizedRow {
 }
 
 const TABS: Array<{ id: BoardTab; label: string }> = [
-  { id: 'grand', label: 'Grand Brainiac' },
-  { id: 'maze', label: 'Top Drivers' },
-  { id: 'goblins', label: 'Top Looters' },
-  { id: 'tiles', label: 'Top Debuggers' },
-  { id: 'courier', label: 'Top Couriers' },
-  { id: 'queens', label: 'Top Strategists' },
+  { id: 'grand', label: 'Gauntlet' },
+  { id: 'maze', label: 'Cyber Maze Rush' },
+  { id: 'goblins', label: 'Greedy Goblins' },
+  { id: 'tiles', label: 'Glitch Tiles' },
+  { id: 'courier', label: 'Courier Chaos' },
+  { id: 'queens', label: 'Backtrack Attack' },
 ];
 
 function formatDuration(ms: number): string {

@@ -67,6 +67,16 @@
   --danger: var(--error);
   --danger-fill: rgba(158, 10, 10, 0.1);
 
+  /* Color Region Palette for Backtrack Attack (Queens) */
+  --region-0: #fde8e8;
+  --region-1: #e6effd;
+  --region-2: #e4f5ea;
+  --region-3: #fef3d6;
+  --region-4: #f2e8fa;
+  --region-5: #e5f5f5;
+  --region-6: #fbead8;
+  --region-7: #ededf5;
+
   /* Typography — Pin Sans across every text role (no serif, no monospace) */
   --font-sans: 'Pin Sans', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 

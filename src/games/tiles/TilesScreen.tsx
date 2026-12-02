@@ -2,9 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { GAMES_BY_ID } from '@/games/index';
 import { computeScore } from '@/games/shared/scoring';
 import { GameShell } from '@/games/shared/GameShell';
-import { createSession, submitScore } from '@/data/api';
+import { submitGameRun } from '@/games/shared/submitRun';
 import { useSessionStore } from '@/state/session';
-import { useRunStore } from '@/state/run';
 import { Card, Keycap } from '@/shell/ui/components';
 import { readThemePalette } from '@/games/maze/render';
 import {
@@ -26,13 +25,7 @@ export function TilesScreen({
   onQuit: () => void;
 }) {
   const meta = GAMES_BY_ID.tiles;
-  const nickname = useSessionStore((s) => s.nickname);
-  const category = useSessionStore((s) => s.category);
-  const mode = useSessionStore((s) => s.mode);
   const difficulty = useSessionStore((s) => s.difficulty);
-  const sessionId = useSessionStore((s) => s.sessionId);
-  const setSessionId = useSessionStore((s) => s.setSessionId);
-  const setCompletedRun = useRunStore((s) => s.setCompletedRun);
 
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1_000_000) + 1);
   const [instance, setInstance] = useState(() => generateTiles(seed, difficulty));
@@ -62,30 +55,7 @@ export function TilesScreen({
       });
 
       const trace = buildTilesRevealTrace(instance, totalMoves, elapsedMs);
-      let activeSessionId = sessionId;
-      if (!activeSessionId || activeSessionId.startsWith('local-')) {
-        const created = await createSession({
-          nickname: nickname || 'GUEST',
-          category,
-          mode,
-          difficulty,
-        });
-        activeSessionId = created.id;
-        setSessionId(activeSessionId);
-      }
-
-      const { rank } = await submitScore({
-        sessionId: activeSessionId,
-        gameId: 'tiles',
-        difficulty,
-        score,
-        solved,
-        moves: totalMoves,
-        timeMs: Math.round(elapsedMs),
-        optimal,
-      });
-
-      setCompletedRun({
+      await submitGameRun({
         game: meta,
         seed: instance.seed,
         result: {
@@ -95,17 +65,16 @@ export function TilesScreen({
           timeMs: Math.round(elapsedMs),
           inputs: [],
         },
+        optimal,
         trace,
-        rank,
         renderReveal: (ctx, w, h, frame) => {
           const v = frame.visual as { size: number; board: number[]; h: number };
           renderTilesBoard(ctx, w, h, v.size, v.board, readThemePalette(), v.h);
         },
+        onReveal,
       });
-
-      onReveal();
     },
-    [category, difficulty, instance, meta, mode, nickname, onReveal, sessionId, setCompletedRun, setSessionId],
+    [difficulty, instance, meta, onReveal],
   );
 
   useEffect(() => {

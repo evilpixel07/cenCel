@@ -63,7 +63,7 @@ export function ControlRoomScreen({
     gameId?: string;
     label: string;
   } | null>(null);
-  const [clearInput, setClearInput] = useState('');
+  const [clearing, setClearing] = useState(false);
 
   const [idleSec, setIdleSec] = useState(45);
   const [soundSetting, setSoundSetting] = useState(soundEnabledGlobal);
@@ -108,17 +108,24 @@ export function ControlRoomScreen({
   }, [scores, statusFilter, searchQuery]);
 
   const handleClearConfirm = async () => {
-    if (!clearModal || clearInput !== 'CLEAR') return;
-    const ok = await adminClearBoard({
-      scope: clearModal.scope,
-      gameId: clearModal.gameId,
-      confirm: clearInput,
-    });
-    setClearModal(null);
-    setClearInput('');
-    if (ok) {
-      pushToast({ title: 'Board cleared', body: clearModal.label, tone: 'success' });
-      void refreshData();
+    if (!clearModal || clearing) return;
+    setClearing(true);
+    const target = clearModal;
+    try {
+      const ok = await adminClearBoard({
+        scope: target.scope,
+        gameId: target.gameId,
+        confirm: 'CLEAR',
+      });
+      setClearModal(null);
+      if (ok) {
+        pushToast({ title: 'Board cleared', body: target.label, tone: 'success' });
+        void refreshData();
+      } else {
+        pushToast({ title: 'Clear failed', body: 'Could not clear board.', tone: 'danger' });
+      }
+    } finally {
+      setClearing(false);
     }
   };
 
@@ -623,31 +630,25 @@ export function ControlRoomScreen({
           )}
         </div>
 
-        {/* Typed CLEAR confirm modal */}
+        {/* One-click confirm modal */}
         {clearModal && (
           <div className="ui-modal-scrim">
-            <Window title="Clear scores?" onClose={() => { setClearModal(null); setClearInput(''); }} width={460}>
+            <Window title="Clear scores?" onClose={() => setClearModal(null)} width={440}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-lg)' }}>
                 <p className="t-body-md" style={{ margin: 0 }}>
-                  <strong>{clearModal.label}</strong> — Type <strong>CLEAR</strong> to confirm. This cannot be undone.
+                  Are you sure you want to <strong>{clearModal.label}</strong>? This cannot be undone.
                 </p>
-                <TextInput
-                  type="text"
-                  value={clearInput}
-                  onChange={(e) => setClearInput(e.target.value)}
-                  placeholder="CLEAR"
-                />
                 <div style={{ display: 'flex', gap: 'var(--sp-md)', justifyContent: 'flex-end' }}>
-                  <Button variant="secondary" onClick={() => { setClearModal(null); setClearInput(''); }}>
+                  <Button variant="secondary" disabled={clearing} onClick={() => setClearModal(null)}>
                     Cancel
                   </Button>
                   <Button
                     variant="danger"
                     confirm
-                    disabled={clearInput !== 'CLEAR'}
+                    disabled={clearing}
                     onClick={() => void handleClearConfirm()}
                   >
-                    Confirm clear
+                    {clearing ? 'Clearing…' : 'Confirm clear'}
                   </Button>
                 </div>
               </div>

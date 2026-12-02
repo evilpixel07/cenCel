@@ -37,11 +37,7 @@ export function Panel({
 
   const handlePrimaryCta = () => {
     setMobileMenuOpen(false);
-    if (nickname) {
-      navigate('s04-dock');
-    } else {
-      navigate('s02-register');
-    }
+    navigate(nickname ? 's04-dock' : 's02-register');
   };
 
   const go = (target: ScreenRoute) => {
@@ -83,7 +79,7 @@ export function Panel({
             data-active={route === 's04-dock'}
             onClick={() => go('s04-dock')}
           >
-            Explore
+            Games
           </button>
         </div>
 
@@ -91,8 +87,8 @@ export function Panel({
           <SearchBar
             value={searchQuery}
             onChange={handleSearchChange}
-            placeholder="Search puzzles, algorithms, ideas..."
-            aria-label="Search puzzles and algorithms"
+            placeholder="Search the 5 games..."
+            aria-label="Search games"
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 navigate('s04-dock');
@@ -108,7 +104,7 @@ export function Panel({
             data-active={route === 's12-hall'}
             onClick={() => go('s12-hall')}
           >
-            Hall of Fame
+            Leaderboard
           </button>
 
           <button
@@ -155,7 +151,7 @@ export function Panel({
           </div>
 
           <Button variant="primary" onClick={handlePrimaryCta}>
-            {nickname ? 'Play' : 'Sign up'}
+            {nickname ? 'Play' : 'Start'}
           </Button>
         </div>
       </header>
@@ -165,7 +161,7 @@ export function Panel({
           <SearchBar
             value={searchQuery}
             onChange={handleSearchChange}
-            placeholder="Search puzzles, algorithms..."
+            placeholder="Search the 5 games..."
             aria-label="Mobile search"
             autoFocus
           />
@@ -178,23 +174,20 @@ export function Panel({
             Home
           </button>
           <button type="button" className="shell-nav-link" data-active={route === 's04-dock'} onClick={() => go('s04-dock')}>
-            Explore Puzzles
+            Games
           </button>
           <button type="button" className="shell-nav-link" data-active={route === 's12-hall'} onClick={() => go('s12-hall')}>
-            Hall of Brainiacs
+            Leaderboard
           </button>
           <button type="button" className="shell-nav-link" data-active={route === 's03-mode'} onClick={() => go(nickname ? 's03-mode' : 's02-register')}>
-            The Gauntlet
-          </button>
-          <button type="button" className="shell-nav-link" data-active={route === 'kitchen-sink'} onClick={() => go('kitchen-sink')}>
-            Design Kit
+            Gauntlet
           </button>
           <button type="button" className="shell-nav-link" data-active={route === 'admin'} onClick={() => go('admin')}>
-            Control Room
+            Staff
           </button>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 'var(--sp-sm)' }}>
             <span className="t-body-sm" style={{ color: 'var(--mute)' }}>
-              {nickname ? `Player: ${nickname}` : 'Ready for next visitor'}
+              {nickname ? `Player: ${nickname}` : 'Ready to play'}
             </span>
             <IconButton onClick={onToggleSound} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>
               <SoundIcon muted={!soundEnabled} />

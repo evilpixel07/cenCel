@@ -66,7 +66,7 @@
   background: var(--error-deep);
 }
 
-/* Circular Icon Button (40x40 visual, extended touch area) */
+/* Circular Icon Button */
 .ui-btn-icon-circle {
   display: inline-flex;
   align-items: center;
@@ -222,7 +222,7 @@
   justify-content: center;
 }
 
-/* Cards & Containers (Level 0 flat or Level 1 hairline, zero drop shadow) */
+/* Cards & Containers (flat, zero drop shadow) */
 .ui-card {
   background: var(--canvas);
   border: 1px solid var(--hairline);
@@ -237,54 +237,7 @@
   padding: var(--sp-xxl);
 }
 
-.ui-card-interactive {
-  cursor: pointer;
-  text-align: left;
-  transition: background-color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
-}
-
-.ui-card-interactive:active {
-  background: var(--surface-card);
-}
-
-/* Feature Card (design.md: 16px radius, 32px padding) */
-.ui-feature-card {
-  background: var(--canvas);
-  border-radius: var(--r-md);
-  padding: var(--sp-xxl);
-}
-
-.ui-feature-card-soft {
-  background: var(--surface-card);
-  border-radius: var(--r-md);
-  padding: var(--sp-xxl);
-}
-
-/* Category Tile */
-.ui-category-tile {
-  background: var(--surface-card);
-  border-radius: var(--r-md);
-  padding: var(--sp-lg);
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-md);
-  border: none;
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-  color: var(--ink);
-}
-
-.ui-category-tile-thumb {
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  position: relative;
-  background: var(--canvas);
-}
-
-/* Pin Card & Pin Card Large (zero padding, image IS the card) */
+/* Pin Card (zero padding, image IS the card) */
 .ui-pin-card {
   position: relative;
   background: var(--surface-card);
@@ -300,18 +253,6 @@
 
 .ui-pin-card-interactive {
   cursor: pointer;
-}
-
-.ui-pin-card-large {
-  position: relative;
-  background: var(--surface-card);
-  color: var(--ink);
-  border-radius: var(--r-lg);
-  padding: 0;
-  overflow: hidden;
-  display: block;
-  border: none;
-  width: 100%;
 }
 
 .ui-pin-overlay-pill {
@@ -389,28 +330,6 @@
   }
 }
 
-/* Hero Dark CTA Strip */
-.ui-hero-cta-strip {
-  background: var(--surface-dark);
-  color: var(--on-dark);
-  border-radius: var(--r-none);
-  padding: 48px 32px;
-}
-
-/* Link Inline */
-.ui-link-inline {
-  color: var(--ink-soft);
-  font-family: var(--font-sans);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.4;
-  text-decoration: none;
-  cursor: pointer;
-  background: none;
-  border: none;
-  padding: 0;
-}
-
 /* StatTile */
 .ui-stat {
   background: var(--surface-card);
@@ -483,7 +402,7 @@
   color: var(--body);
 }
 
-/* Algorithm Step Callout (replaces old monospace terminal) */
+/* Algorithm Step Callout */
 .ui-terminal {
   background: var(--surface-card);
   border: none;
@@ -541,11 +460,6 @@
 
 .ui-table tbody tr:nth-child(even) {
   background: var(--surface-soft);
-}
-
-.ui-table th[data-sorted='true'] {
-  border-top: 2px solid var(--primary);
-  color: var(--ink);
 }
 
 /* EmptyState */

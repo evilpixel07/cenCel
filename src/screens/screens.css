@@ -1,4 +1,4 @@
-/* Shared Editorial & Masonry Layouts per planning/design.md */
+/* Minimal Page Layouts per planning/design.md */
 
 .page-band-soft {
   background: var(--surface-soft);
@@ -14,98 +14,36 @@
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--sp-section) var(--sp-xl);
+  padding: var(--sp-xxl) var(--sp-xl);
 }
 
 .page-section-tight {
   width: 100%;
   max-width: var(--container-max);
   margin: 0 auto;
-  padding: var(--sp-xxl) var(--sp-xl);
+  padding: var(--sp-xl);
 }
 
 /* Home Hero */
 .hero-header {
-  max-width: 820px;
+  max-width: 720px;
   margin: 0 auto;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--sp-xl);
+  gap: var(--sp-lg);
 }
 
-.hero-pin-strip {
-  margin-top: var(--sp-xxl);
+/* 5-Game Grid */
+.games-five-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: var(--sp-sm);
-  align-items: end;
-}
-
-.hero-pin-col:nth-child(2),
-.hero-pin-col:nth-child(4) {
-  transform: translateY(-16px);
-}
-
-/* Category 4-up row */
-.category-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-lg);
-}
-
-/* Asymmetric alternating 2-column feature row */
-.feature-split {
-  display: grid;
-  grid-template-columns: 1.05fr 1fr;
-  gap: var(--sp-xxl);
-  align-items: center;
-}
-
-.feature-split-reverse .feature-media {
-  order: 2;
-}
-
-.feature-media {
-  aspect-ratio: 4 / 5;
-  max-height: 480px;
-}
-
-.feature-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--sp-lg);
-}
-
-/* Masonry Pin Grid (design.md: 5-6 ultrawide, 4 desktop, 3 tablet, 2 mobile-landscape, 1 mobile, 8px gutters) */
-.masonry-grid {
-  column-count: 4;
-  column-gap: var(--sp-sm);
-  width: 100%;
-}
-
-.masonry-item {
-  break-inside: avoid;
-  margin-bottom: var(--sp-sm);
-  display: block;
 }
 
 .pin-aspect-portrait {
   aspect-ratio: 3 / 4;
-}
-
-.pin-aspect-tall {
-  aspect-ratio: 2 / 3;
-}
-
-.pin-aspect-editorial {
-  aspect-ratio: 4 / 5;
-}
-
-.pin-aspect-square {
-  aspect-ratio: 1 / 1;
 }
 
 .pin-top-badges {
@@ -120,10 +58,6 @@
   pointer-events: none;
 }
 
-.pin-top-badges button {
-  pointer-events: auto;
-}
-
 /* Mode selection 2-up grid */
 .mode-grid {
   display: grid;
@@ -131,12 +65,18 @@
   gap: var(--sp-xl);
 }
 
-/* Main canvas + editorial sidebar split */
+/* Main canvas + sidebar split */
 .split-main-sidebar {
   display: grid;
   grid-template-columns: 2.3fr 1fr;
   gap: var(--sp-xl);
   align-items: stretch;
+}
+
+@media (max-width: 1100px) {
+  .games-five-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 960px) {
@@ -145,49 +85,13 @@
   }
 }
 
-/* Responsive Breakpoints */
-@media (min-width: 1680px) {
-  .masonry-grid {
-    column-count: 5;
-  }
-}
-
-@media (max-width: 1024px) {
-  .masonry-grid {
-    column-count: 3;
-  }
-  .hero-pin-strip {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .hero-pin-col:nth-child(4),
-  .hero-pin-col:nth-child(5) {
-    display: none;
-  }
-  .category-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .feature-split {
-    grid-template-columns: 1fr;
-    gap: var(--sp-xl);
-  }
-  .feature-split-reverse .feature-media {
-    order: 0;
-  }
-  .feature-media {
-    aspect-ratio: 1 / 1;
-    max-height: 360px;
-  }
-}
-
 @media (max-width: 768px) {
-  .page-section {
-    padding: 48px var(--sp-lg);
-  }
+  .page-section,
   .page-section-tight {
-    padding: var(--sp-xl) var(--sp-lg);
+    padding: var(--sp-lg);
   }
-  .masonry-grid {
-    column-count: 2;
+  .games-five-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .mode-grid {
     grid-template-columns: 1fr;
@@ -195,26 +99,8 @@
 }
 
 @media (max-width: 480px) {
-  .page-section {
-    padding: 32px var(--sp-lg);
-  }
-  .masonry-grid {
-    column-count: 1;
-    column-gap: var(--sp-xs);
-  }
-  .masonry-item {
-    margin-bottom: var(--sp-xs);
-  }
-  .hero-pin-strip {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .hero-pin-col:nth-child(3) {
-    display: none;
-  }
-  .hero-pin-col:nth-child(2) {
-    transform: none;
-  }
-  .category-grid {
+  .games-five-grid {
     grid-template-columns: 1fr;
+    gap: var(--sp-xs);
   }
 }

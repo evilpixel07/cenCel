@@ -43,7 +43,6 @@ const FOOTER_ROUTES = new Set<ScreenRoute>([
   's03-mode',
   's04-dock',
   's12-hall',
-  'kitchen-sink',
 ]);
 
 export function App() {
@@ -75,6 +74,14 @@ export function App() {
     clearRun();
     navigate('s01-attract');
   }, [resetPlayer, clearRun]);
+
+  const handleAdminAuthenticated = useCallback(() => {
+    setAdminAuthed(true);
+  }, []);
+
+  const handleAdminUnauthorized = useCallback(() => {
+    setAdminAuthed(false);
+  }, []);
 
   // FR-052: Ctrl+Shift+R station reset & FR-040: Ctrl+Alt+A / L-C-T admin chord
   useEffect(() => {
@@ -207,7 +214,7 @@ export function App() {
                   <BootScreen onDone={() => goTo('s01-attract')} />
                 ) : route === 's01-attract' ? (
                   <AttractScreen
-                    onStart={() => goTo('s02-register')}
+                    onStart={() => goTo(nickname ? 's04-dock' : 's02-register')}
                     onSeeBoard={() => goTo('s12-hall')}
                   />
                 ) : route === 's02-register' ? (
@@ -295,11 +302,11 @@ export function App() {
                         setAdminAuthed(false);
                         goTo('s01-attract');
                       }}
-                      onUnauthorized={() => setAdminAuthed(false)}
+                      onUnauthorized={handleAdminUnauthorized}
                     />
                   ) : (
                     <AdminLoginScreen
-                      onAuthenticated={() => setAdminAuthed(true)}
+                      onAuthenticated={handleAdminAuthenticated}
                       onBack={() => goTo('s01-attract')}
                     />
                   )

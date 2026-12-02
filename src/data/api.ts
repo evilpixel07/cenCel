@@ -249,37 +249,82 @@ export interface AdminScoreRow {
   createdAt: number;
 }
 
-export async function adminStatus(): Promise<{ authenticated: boolean; lockedRemainingSec: number }> {
-  const res = await fetch('/api/admin/status');
-  if (!res.ok) return { authenticated: false, lockedRemainingSec: 0 };
-  return (await res.json()) as { authenticated: boolean; lockedRemainingSec: number };
+export async function adminStatus(): Promise<{
+  authenticated: boolean;
+  lockedRemainingSec: number;
+  unreachable?: boolean;
+}> {
+  try {
+    const res = await fetch('/api/admin/status');
+    const ct = res.headers.get('content-type') ?? '';
+    if (!res.ok || !ct.includes('application/json')) {
+      return { authenticated: false, lockedRemainingSec: 0, unreachable: true };
+    }
+    return (await res.json()) as { authenticated: boolean; lockedRemainingSec: number };
+  } catch {
+    return { authenticated: false, lockedRemainingSec: 0, unreachable: true };
+  }
 }
 
-export async function adminLogin(pin: string): Promise<{ ok: boolean; error?: string; lockedRemainingSec?: number }> {
-  const res = await fetch('/api/admin/login', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ pin }),
-  });
-  const data = (await res.json()) as { ok?: boolean; error?: string; lockedRemainingSec?: number };
-  return { ok: res.ok && Boolean(data.ok), error: data.error, lockedRemainingSec: data.lockedRemainingSec };
+export async function adminLogin(
+  pin: string,
+): Promise<{ ok: boolean; error?: string; lockedRemainingSec?: number }> {
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin }),
+    });
+    const ct = res.headers.get('content-type') ?? '';
+    if (!ct.includes('application/json')) {
+      return {
+        ok: false,
+        error: 'Backend server unreachable on port 4173. Start the server with "npm run dev" or "npm run start".',
+      };
+    }
+    const data = (await res.json()) as { ok?: boolean; error?: string; lockedRemainingSec?: number };
+    if (!res.ok && res.status >= 500) {
+      return {
+        ok: false,
+        error: data.error ?? 'Backend server error while verifying PIN.',
+      };
+    }
+    return { ok: res.ok && Boolean(data.ok), error: data.error, lockedRemainingSec: data.lockedRemainingSec };
+  } catch {
+    return {
+      ok: false,
+      error: 'Cannot reach backend server on port 4173. Start the server with "npm run dev" or "npm run start".',
+    };
+  }
 }
 
 export async function adminLogout(): Promise<void> {
-  await fetch('/api/admin/logout', { method: 'POST' });
+  try {
+    await fetch('/api/admin/logout', { method: 'POST' });
+  } catch {
+    // ignore network failure on logout
+  }
 }
 
 export async function adminDashboard(): Promise<AdminDashboard | null> {
-  const res = await fetch('/api/admin/dashboard');
-  if (!res.ok) return null;
-  return (await res.json()) as AdminDashboard;
+  try {
+    const res = await fetch('/api/admin/dashboard');
+    if (!res.ok) return null;
+    return (await res.json()) as AdminDashboard;
+  } catch {
+    return null;
+  }
 }
 
 export async function adminListScores(gameId = 'all', difficulty = 'all'): Promise<AdminScoreRow[]> {
-  const res = await fetch(`/api/admin/scores?gameId=${encodeURIComponent(gameId)}&difficulty=${encodeURIComponent(difficulty)}`);
-  if (!res.ok) return [];
-  const data = (await res.json()) as { scores: AdminScoreRow[] };
-  return data.scores;
+  try {
+    const res = await fetch(`/api/admin/scores?gameId=${encodeURIComponent(gameId)}&difficulty=${encodeURIComponent(difficulty)}`);
+    if (!res.ok) return [];
+    const data = (await res.json()) as { scores: AdminScoreRow[] };
+    return data.scores;
+  } catch {
+    return [];
+  }
 }
 
 export async function adminVoidScore(id: number, voided: boolean): Promise<boolean> {
@@ -293,12 +338,16 @@ export async function adminRedactSession(sessionId: string): Promise<boolean> {
 }
 
 export async function adminClearBoard(payload: { scope: 'game' | 'grand' | 'all'; gameId?: string; confirm: string }): Promise<boolean> {
-  const res = await fetch('/api/admin/boards/clear', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  return res.ok;
+  try {
+    const res = await fetch('/api/admin/boards/clear', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 export async function adminGetSettings(): Promise<{ idleTimeoutMs: number; soundEnabled: boolean; maxScoresPerBoard: number } | null> {

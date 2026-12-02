@@ -42,18 +42,6 @@ export function IconButton({
   );
 }
 
-export function PillButton({
-  className = '',
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {
-  return (
-    <button type="button" className={`ui-btn-pill-on-image ${className}`} {...props}>
-      {children}
-    </button>
-  );
-}
-
 interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean;
   children: ReactNode;
@@ -83,7 +71,7 @@ export function SearchBar({
   value,
   onChange,
   onClear,
-  placeholder = 'Search puzzles, algorithms, ideas...',
+  placeholder = 'Search games...',
   className = '',
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & {
@@ -122,31 +110,14 @@ export function SearchBar({
 }
 
 interface CardProps {
-  interactive?: boolean;
   soft?: boolean;
-  onClick?: () => void;
   className?: string;
   children: ReactNode;
 }
 
-export function Card({ interactive = false, soft = false, onClick, className = '', children }: CardProps) {
+export function Card({ soft = false, className = '', children }: CardProps) {
   return (
-    <div
-      className={`${soft ? 'ui-card-soft' : 'ui-card'} ${interactive ? 'ui-card-interactive' : ''} ${className}`}
-      onClick={onClick}
-      role={interactive ? 'button' : undefined}
-      tabIndex={interactive ? 0 : undefined}
-      onKeyDown={
-        interactive && onClick
-          ? (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onClick();
-              }
-            }
-          : undefined
-      }
-    >
+    <div className={`${soft ? 'ui-card-soft' : 'ui-card'} ${className}`}>
       {children}
     </div>
   );
@@ -270,80 +241,6 @@ export function Terminal({
         {!done && <span className="ui-terminal-caret" aria-hidden="true" />}
       </div>
     </div>
-  );
-}
-
-export function GameCard({
-  icon,
-  name,
-  story,
-  algorithmTag,
-  onClick,
-}: {
-  icon: ReactNode;
-  name: string;
-  story: string;
-  algorithmTag: string;
-  onClick?: () => void;
-}) {
-  return (
-    <Card interactive={Boolean(onClick)} onClick={onClick} soft>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--sp-md)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--sp-sm)' }}>
-          <div className="ui-pin-avatar" style={{ width: 44, height: 44 }}>
-            {icon}
-          </div>
-          <PinOverlayPill>{algorithmTag}</PinOverlayPill>
-        </div>
-        <h3 className="t-heading-lg">{name}</h3>
-        <p className="t-body-sm" style={{ color: 'var(--body)', margin: 0 }}>
-          {story}
-        </p>
-      </div>
-    </Card>
-  );
-}
-
-export interface TableColumn<T> {
-  key: string;
-  label: string;
-  sorted?: boolean;
-  render: (row: T) => ReactNode;
-}
-
-export function Table<T>({
-  columns,
-  rows,
-  rowKey,
-}: {
-  columns: TableColumn<T>[];
-  rows: T[];
-  rowKey: (row: T, index: number) => string | number;
-}) {
-  return (
-    <table className="ui-table">
-      <thead>
-        <tr>
-          {columns.map((col) => (
-            <th
-              key={col.key}
-              data-sorted={col.sorted ? 'true' : undefined}
-            >
-              {col.label}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row, idx) => (
-          <tr key={rowKey(row, idx)}>
-            {columns.map((col) => (
-              <td key={col.key}>{col.render(row)}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 
