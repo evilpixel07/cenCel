@@ -1,6 +1,8 @@
 # Environment & internal tooling
 .freebuff/
 planning/
+skills/
+agent.md
 
 # Node dependencies and build
 node_modules/

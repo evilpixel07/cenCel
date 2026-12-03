@@ -23,10 +23,14 @@ describe('Color-Regions Queens oracle & performance tests (A-006, NFR-004)', () 
 
       expect(dt).toBeLessThan(250);
       expect(isQueensSolved(inst, solved.solution)).toBe(true);
+      expect(solved.placements).toBeGreaterThanOrEqual(inst.n);
+      expect(solved.attempts).toBeGreaterThanOrEqual(solved.placements);
 
       const trace = buildQueensRevealTrace(inst, solved.solution, inst.n, 1000);
       expect(trace.frames.length).toBeGreaterThan(0);
       expect(trace.frames.length).toBeLessThanOrEqual(60);
+      expect(trace.optimal.primary).toBe(solved.placements);
+      expect(trace.optimal.label).toBe('placements');
     });
   }
 

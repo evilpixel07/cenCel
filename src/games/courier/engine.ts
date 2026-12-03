@@ -36,24 +36,62 @@ const DISTRICTS = [
 export function generateCourier(seed: number, difficulty: Difficulty): CourierInstance {
   const n = CITY_COUNTS[difficulty];
   const rng = createRng(seed);
-  const cities: CityNode[] = [];
 
-  for (let i = 0; i < n; i++) {
-    const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
-    const rad = 180 + randomInt(rng, -35, 35);
-    const x = Math.round(540 + Math.cos(angle) * rad * 1.65 + randomInt(rng, -24, 24));
-    let y = Math.round(315 + Math.sin(angle) * rad * 0.92 + randomInt(rng, -16, 16));
-    if (i === 0) {
-      y = Math.max(92, y);
+  // Cities must not all sit on a convex ring, or the TSP answer is always just
+  // the outer polygon (hull order). Scatter them across the map with a minimum
+  // separation and reject layouts where every city is a hull vertex.
+  const MIN_SEP = 120;
+  const MIN_X = 128;
+  const MAX_X = 952;
+  const MIN_Y = 112;
+  const MAX_Y = 478;
+
+  let coords: Array<{ x: number; y: number }> = [];
+
+  for (let attempt = 0; attempt < 250; attempt++) {
+    const next: Array<{ x: number; y: number }> = [
+      // HUB anchors the upper-central map so the loop reads clearly.
+      { x: randomInt(rng, 430, 651), y: randomInt(rng, MIN_Y, 197) },
+    ];
+
+    let placedAll = true;
+    for (let i = 1; i < n; i++) {
+      let placed = false;
+      for (let tries = 0; tries < 600; tries++) {
+        const x = randomInt(rng, MIN_X, MAX_X + 1);
+        const y = randomInt(rng, MIN_Y, MAX_Y + 1);
+        if (next.every((p) => Math.hypot(p.x - x, p.y - y) >= MIN_SEP)) {
+          next.push({ x, y });
+          placed = true;
+          break;
+        }
+      }
+      if (!placed) {
+        placedAll = false;
+        break;
+      }
     }
-    cities.push({
-      id: i,
-      label: i === 0 ? 'HUB' : String.fromCharCode(64 + i),
-      district: DISTRICTS[i % DISTRICTS.length],
-      x,
-      y,
+
+    if (!placedAll) continue;
+    coords = next;
+    if (convexHullSize(next) < n) break; // force at least one interior city
+  }
+
+  // Unreachable in practice; keeps generation total if rejection ever fails.
+  if (coords.length !== n) {
+    coords = Array.from({ length: n }, (_, i) => {
+      const angle = (i / n) * Math.PI * 2 - Math.PI / 2;
+      return { x: 540 + Math.cos(angle) * 330, y: 300 + Math.sin(angle) * 175 };
     });
   }
+
+  const cities: CityNode[] = coords.map((p, i) => ({
+    id: i,
+    label: i === 0 ? 'HUB' : String.fromCharCode(64 + i),
+    district: DISTRICTS[i % DISTRICTS.length],
+    x: p.x,
+    y: p.y,
+  }));
 
   const dist: number[][] = Array.from({ length: n }, () => new Array<number>(n).fill(0));
   for (let i = 0; i < n; i++) {
@@ -68,6 +106,44 @@ export function generateCourier(seed: number, difficulty: Difficulty): CourierIn
   }
 
   return { seed, difficulty, cities, dist };
+}
+
+/** Number of vertices in the strict convex hull (collinear edge points removed). */
+function convexHullSize(points: Array<{ x: number; y: number }>): number {
+  if (points.length <= 2) return points.length;
+  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (
+    o: { x: number; y: number },
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+  ) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+  const lower: Array<{ x: number; y: number }> = [];
+  for (const p of pts) {
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0
+    ) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+
+  const upper: Array<{ x: number; y: number }> = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0
+    ) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+
+  lower.pop();
+  upper.pop();
+  return lower.length + upper.length;
 }
 
 export function tourLength(dist: number[][], order: number[]): number {

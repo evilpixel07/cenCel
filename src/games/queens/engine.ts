@@ -179,6 +179,7 @@ export function solveQueensBacktrack(instance: QueensInstance): {
   solution: QueenPos[];
   steps: Array<{ queens: QueenPos[]; conflict?: QueenPos; caption: string }>;
   attempts: number;
+  placements: number;
 } {
   const { n, regions } = instance;
   const cols = new Int32Array(n).fill(-1);
@@ -186,6 +187,7 @@ export function solveQueensBacktrack(instance: QueensInstance): {
   const usedRegion = new Uint8Array(n);
   const steps: Array<{ queens: QueenPos[]; conflict?: QueenPos; caption: string }> = [];
   let attempts = 0;
+  let placements = 0;
 
   const toList = (limitCol: number): QueenPos[] => {
     const out: QueenPos[] = [];
@@ -212,6 +214,7 @@ export function solveQueensBacktrack(instance: QueensInstance): {
         cols[col] = row;
         usedRow[row] = 1;
         usedRegion[reg] = 1;
+        placements++;
 
         if (steps.length < 45) {
           steps.push({
@@ -255,6 +258,7 @@ export function solveQueensBacktrack(instance: QueensInstance): {
     solution: toList(n - 1),
     steps,
     attempts,
+    placements,
   };
 }
 
@@ -263,8 +267,9 @@ export function buildQueensRevealTrace(
   playerQueens: QueenPos[],
   playerPlacements: number,
   playerTimeMs: number,
+  solvedOverride?: ReturnType<typeof solveQueensBacktrack>,
 ): RevealTrace {
-  const solved = solveQueensBacktrack(instance);
+  const solved = solvedOverride ?? solveQueensBacktrack(instance);
   const frames: TraceFrame[] = solved.steps.slice(0, 60).map((s, idx) => ({
     step: idx + 1,
     caption: s.caption,
@@ -281,7 +286,7 @@ export function buildQueensRevealTrace(
     algorithm: 'Backtracking',
     complexity: 'O(N!)',
     frames,
-    optimal: { primary: instance.n, label: 'queens' },
+    optimal: { primary: solved.placements, label: 'placements' },
     player: {
       primary: playerPlacements,
       label: 'placements',

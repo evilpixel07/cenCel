@@ -13,6 +13,7 @@ import {
   generateQueens,
   isQueensSolved,
   renderQueensBoard,
+  solveQueensBacktrack,
   type QueenPos,
 } from './engine';
 
@@ -49,7 +50,9 @@ export function QueensScreen({
       finishedRef.current = true;
       setFinished(true);
 
-      const eff = instance.n / Math.max(totalPlacements, instance.n);
+      const solverRun = solveQueensBacktrack(instance);
+      const optimalPlacements = solverRun.placements;
+      const eff = optimalPlacements / Math.max(totalPlacements, optimalPlacements);
       const score = computeScore({
         solved,
         difficulty,
@@ -58,7 +61,13 @@ export function QueensScreen({
         timeLimitMs: meta.timeLimitMs[difficulty],
       });
 
-      const trace = buildQueensRevealTrace(instance, finalQueens, totalPlacements, elapsedMs);
+      const trace = buildQueensRevealTrace(
+        instance,
+        finalQueens,
+        totalPlacements,
+        elapsedMs,
+        solverRun,
+      );
       await submitGameRun({
         game: meta,
         seed: instance.seed,
@@ -69,7 +78,7 @@ export function QueensScreen({
           timeMs: Math.round(elapsedMs),
           inputs: finalQueens,
         },
-        optimal: instance.n,
+        optimal: optimalPlacements,
         trace,
         renderReveal: (ctx, w, h, frame) => {
           const v = frame.visual as {

@@ -30,6 +30,35 @@ function bruteForceTspOracle(inst: CourierInstance): number {
   return best;
 }
 
+function convexHullSize(points: Array<{ x: number; y: number }>): number {
+  if (points.length <= 2) return points.length;
+  const pts = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (
+    o: { x: number; y: number },
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+  ) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+
+  const lower: Array<{ x: number; y: number }> = [];
+  for (const p of pts) {
+    while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], p) <= 0) {
+      lower.pop();
+    }
+    lower.push(p);
+  }
+  const upper: Array<{ x: number; y: number }> = [];
+  for (let i = pts.length - 1; i >= 0; i--) {
+    const p = pts[i];
+    while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], p) <= 0) {
+      upper.pop();
+    }
+    upper.push(p);
+  }
+  lower.pop();
+  upper.pop();
+  return lower.length + upper.length;
+}
+
 describe('Courier Bitmask DP TSP oracle tests (A-005, NFR-004)', () => {
   const difficulties: Difficulty[] = ['easy', 'medium', 'hard'];
 
@@ -46,6 +75,15 @@ describe('Courier Bitmask DP TSP oracle tests (A-005, NFR-004)', () => {
       }
     });
   }
+
+  it('scatters at least one interior city so the answer is not just the outer hull polygon', () => {
+    for (const difficulty of difficulties) {
+      for (let seed = 1; seed <= 30; seed++) {
+        const inst = generateCourier(seed * 97, difficulty);
+        expect(convexHullSize(inst.cities)).toBeLessThan(inst.cities.length);
+      }
+    }
+  });
 
   it('builds reveal trace under 250ms', () => {
     const inst = generateCourier(777, 'hard');
